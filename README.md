@@ -3,8 +3,8 @@
 为有 AI 基础、没有硬件基础的研究生设计的学习路线：先打牢数字电路、FPGA 工具和加速器设计的基础，再依次把分类、检测与分割、多模态和语言模型部署到 FPGA 上。
 
 - 在线版：<https://fpga.yahenix.top>
-- 主力板：EdgeBoard FZ5D（XCZU5EV）；对照板：ALINX AXU4EVB-E（XCZU4EV）
-- 主线约 997 小时，按阶段估算，不按周排期
+- 实验室主力开发板：**EdgeBoard FZ5D（XCZU5EV，8 GB DDR4）**；作者个人的 ALINX 开发板（AXU4EVB-E / AXU4EV-F）相关内容已完全独立收纳至页面末尾的「作者个人板卡专栏」，实验室同学无需该板即可完成全部主线
+- 主线约 999 小时，按阶段估算，不按周排期
 
 ## 目录
 

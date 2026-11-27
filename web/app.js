@@ -11,16 +11,20 @@
   const HOSTED = !/^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let state = { checks: {}, contract: {}, notes: {}, general: "", bookmarks: {} };
+  let state = { checks: {}, contract: {}, notes: {}, general: "", bookmarks: {}, reads: {} };
   let serverOK = false;
   let activeTarget = "";
+  let activeReadingStageId = "";
   const expandedToc = new Set();
   const TOC_COLLAPSE_KEY = "fpga-route-toc-collapsed";
 
   // ---------- helpers ----------
   const $ = (sel, root = document) => root.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const taskKey = (s, i) => `${s.id}-${i}`;
+  const taskKey = (s, i) => {
+    const t = s.tasks[i];
+    return t && t.id ? `${s.id}-${t.id}` : `${s.id}-${i}`;
+  };
   const code = (s) => (s.branch ? "支线" : `S${STAGES.indexOf(s)}`);
   const stageLabel = (s) => (s.branch ? "可选支线" : `阶段 ${STAGES.indexOf(s)}`);
   const layerText = (s) => s.layers.join(" ");
@@ -225,10 +229,10 @@
     $("#plan-out").innerHTML =
       `整条主线预计约 <strong>${total} 小时</strong>。按已勾选的任务估算，已完成约 <strong>${done} 小时</strong>，剩余约 ${total - done} 小时` +
       (cur ? `，当前在 <strong>S${STAGES.indexOf(cur)} ${esc(cur.short)}</strong>。` : "。") +
-      `主力板 EdgeBoard FZ5D 是必备的，S1 到 S3 里已经插入上板实验，不必等到 S5。AXU4EVB-E 是选做的对照板，没有它不影响任何阶段的完成，选做任务也不计入进度（见<a href="#boards">两块板怎么配合</a>）。` +
+      `主线统一以实验室的 <strong>EdgeBoard FZ5D（XCZU5EV，8 GB DDR4）</strong> 为唯一目标开发板，S1 起就穿插上板实验，不必等到 S5；标有“选做”的进阶任务不计入主线进度（板卡参数见<a href="#boards">实验室开发板</a>）。` +
       `可选的 CUDA 支线另需约 ${BRANCH.hours} 小时，不计入主线。` +
       `<br>按<a href="#harness">和 AI 助手的分工</a>把重复性工作交出去，主线预计还能省约 <strong>${aiSaveTotal()} 小时</strong>，主要省在 S5 以后的工程胶水和实验脚本上。` +
-      `终点指标：S9 在主力板上 0.5B INT4 模型解码预期 <strong>40–60 tok/s</strong>（见 <a href="#s9">S9 预期表</a>）。`;
+      `终点指标：S9 在 FZ5D 上跑通 0.35B–0.5B INT4 解码，先达到双 HP 口（8 GB/s 上限）下 <strong>15–22 tok/s</strong> 的稳态基准，高带宽多口优化后再冲 <strong>30–45+ tok/s</strong>（见 <a href="#s9">S9 带宽与解码预期表</a>）。`;
     $("#hour-bar").innerHTML = STAGES.map((s, i) => {
       const pct = Math.round((doneHours(s) / s.hours) * 100);
       return `<a class="hb-seg ${s.domain}" href="#${s.id}" style="flex-grow:${s.hours}" title="S${i} ${esc(s.short)}：约 ${s.hours} 小时">
@@ -266,7 +270,115 @@
   function envChip(s, t) {
     if (t.gpu) return `<span class="chip gpu">需 GPU</span>`;
     if (t.board) return `<span class="chip board">需板</span>`;
+    if (t.kind === "read") return `<span class="chip read">阅读</span>`;
+    if (t.kind === "analysis") return `<span class="chip analysis">建模/分析</span>`;
     return `<span class="chip sim">${s.branch ? "只需电脑" : "仿真"}</span>`;
+  }
+
+  const readKey = (s, i) => `${s.id}-r${i}`;
+  function readProgress(s) {
+    const list = s.reading || [];
+    const done = list.filter((_, i) => state.reads && state.reads[readKey(s, i)]).length;
+    return { done, total: list.length };
+  }
+  const levelClass = (lvl) => (lvl === "必读" ? "must" : lvl === "进阶" ? "adv" : "ref");
+
+  // 阶段阅读清单入口条（屏幕上点击打开二级窗口；打印时渲染紧凑阅读表）
+  function readingBlock(s) {
+    if (!s.reading || !s.reading.length) return "";
+    const rp = readProgress(s);
+    const mustCount = s.reading.filter((r) => r.level === "必读").length;
+    const preview = s.reading.filter((r) => r.level === "必读").slice(0, 2).map((r) => r.name).join("；");
+    const printRows = s.reading.map((r) => `<tr>
+      <td><span class="rd-lvl rd-lvl-${levelClass(r.level)}">${esc(r.level)}</span></td>
+      <td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}${r.zh ? `<span class="zh-tag">中文</span>` : ""}</td>
+      <td>${esc(r.scope || "")}</td>
+      <td>${esc(r.focus || "")}</td>
+    </tr>`).join("");
+    return `<div class="reading-bar" id="${s.id}-reading">
+      <div class="reading-bar-main">
+        <div class="reading-bar-title">
+          <strong>推荐阅读清单</strong>
+          <span class="reading-bar-meta" data-read-meta="${s.id}">共 ${rp.total} 份（含 ${mustCount} 份必读）· 已读 ${rp.done}/${rp.total}</span>
+        </div>
+        ${preview ? `<p class="reading-bar-preview">优先阅读：${esc(preview)}${mustCount > 2 ? " 等" : ""}</p>` : ""}
+      </div>
+      <button type="button" class="reading-open-btn" data-open-reading="${s.id}">查看阅读清单</button>
+    </div>
+    <div class="reading-print">
+      <p class="h4">推荐阅读清单（书籍与资料指引）</p>
+      <table class="rd-table">
+        <thead><tr><th>级别</th><th>书籍 / 资料</th><th>建议阅读范围</th><th>阅读重点</th></tr></thead>
+        <tbody>${printRows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  function renderReadingModal(stageId) {
+    const s = ALL.find((x) => x.id === stageId);
+    if (!s || !s.reading || !s.reading.length) return;
+    activeReadingStageId = stageId;
+    const rp = readProgress(s);
+    const kicker = $("#reading-modal-kicker");
+    const title = $("#reading-modal-title");
+    const prog = $("#reading-modal-progress");
+    const body = $("#reading-modal-body");
+    if (kicker) kicker.textContent = `${stageLabel(s)} · 书籍与资料指引`;
+    if (title) title.textContent = `${s.title} — 阅读清单`;
+    if (prog) prog.textContent = `已读 ${rp.done}/${rp.total}`;
+    if (body) {
+      const items = s.reading.map((r, i) => {
+        const k = readKey(s, i);
+        const checked = !!(state.reads && state.reads[k]);
+        const nameHtml = r.url
+          ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`
+          : `<span>${esc(r.name)}</span>`;
+        return `<li class="rd-item${checked ? " is-read" : ""}">
+          <label class="rd-check-wrap">
+            <input type="checkbox" data-read="${k}" data-read-stage="${s.id}" ${checked ? "checked" : ""}>
+            <div class="rd-item-content">
+              <div class="rd-item-head">
+                <span class="rd-lvl rd-lvl-${levelClass(r.level)}">${esc(r.level)}</span>
+                <span class="rd-item-name">${nameHtml}${r.zh ? `<span class="zh-tag">中文</span>` : ""}</span>
+              </div>
+              ${r.scope ? `<p class="rd-item-scope"><b>建议范围：</b>${esc(r.scope)}</p>` : ""}
+              ${r.focus ? `<p class="rd-item-focus">${esc(r.focus)}</p>` : ""}
+            </div>
+          </label>
+        </li>`;
+      }).join("");
+      body.innerHTML = `<p class="rd-modal-hint">按优先级列出本阶段需要查阅的教材、官方手册章节与论文。勾选可记录个人阅读进度。</p>
+        <ul class="rd-modal-list">${items}</ul>`;
+    }
+  }
+
+  function setReadingModalOpen(open, stageId) {
+    const modal = $("#reading-modal");
+    const backdrop = $("#reading-backdrop");
+    if (!modal || !backdrop) return;
+    if (open && stageId) renderReadingModal(stageId);
+    modal.hidden = !open;
+    backdrop.hidden = !open;
+    document.body.classList.toggle("modal-open", open);
+    if (open) {
+      const closeBtn = $("#reading-modal-close");
+      if (closeBtn) closeBtn.focus();
+    } else {
+      activeReadingStageId = "";
+    }
+  }
+
+  function updateReadingMeta(stageId) {
+    const s = ALL.find((x) => x.id === stageId);
+    if (!s || !s.reading) return;
+    const rp = readProgress(s);
+    const mustCount = s.reading.filter((r) => r.level === "必读").length;
+    const meta = document.querySelector(`[data-read-meta="${stageId}"]`);
+    if (meta) meta.textContent = `共 ${rp.total} 份（含 ${mustCount} 份必读）· 已读 ${rp.done}/${rp.total}`;
+    if (activeReadingStageId === stageId) {
+      const prog = $("#reading-modal-progress");
+      if (prog) prog.textContent = `已读 ${rp.done}/${rp.total}`;
+    }
   }
 
   // 任务的“怎么做”：屏幕上折叠，打印时用 .how-print 展开
@@ -300,17 +412,19 @@
           <span class="chips">${t.opt ? `<span class="chip opt">选做</span>` : ""}${t.frag ? `<span class="chip frag">1 小时可做</span>` : ""}${envChip(s, t)}</span>
         </label>${howBlock(t)}</li>`;
       }).join("");
+      const hasHow = s.tasks.some((t) => !!t.how);
       const res = s.resources.map((r) =>
         `<li>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}${r.zh ? `<span class="zh-tag">中文</span>` : ""}${r.note ? `<span class="res-note">${esc(r.note)}</span>` : ""}</li>`
       ).join("");
       const pits = s.pitfalls.map((p) => `<li>${esc(p)}</li>`).join("");
       const qs = s.questions.length ? `<ul>${s.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : "";
-      const simCount = s.tasks.filter((t) => !t.board).length;
-      const boardCount = s.tasks.length - simCount;
+      const reqTasks = s.tasks.filter((t) => !t.opt);
+      const reqBoardCount = reqTasks.filter((t) => t.board).length;
+      const reqNonBoardCount = reqTasks.length - reqBoardCount;
       const domainText = s.branch ? `需要 NVIDIA GPU，不需要 FPGA 板；${s.when}`
         : s.domain === "sim"
-          ? (boardCount ? `以仿真为主，其中 ${boardCount} 项任务上板` : "全部可在仿真中完成")
-          : `模型上板阶段，其中 ${simCount} 项任务可先仿真`;
+          ? (reqBoardCount ? `以仿真/分析为主，其中 ${reqBoardCount} 项必做任务上板` : "全部必做任务可在电脑上完成")
+          : `模型上板阶段，其中 ${reqNonBoardCount} 项必做任务可先在电脑完成`;
       const done = isDone(s), current = s === currentStage();
       const badge = done ? `<span class="status-badge done">已完成</span>` : current ? `<span class="status-badge current">当前阶段</span>` : "";
       const tags = s.layers.map((l) => `<span class="layer-tag">${esc(l)}</span>`).join("");
@@ -332,10 +446,15 @@
         ${done ? `<details class="stage-body"><summary>这一阶段已完成，展开查看内容</summary>` : ""}
         <p class="stage-why">${esc(s.why)}</p>
 
+        ${readingBlock(s)}
+
         <p class="h4" id="${s.id}-concepts">要掌握的概念</p>
         <ul class="concepts">${s.concepts.map((c) => `<li>${concept(c)}</li>`).join("")}</ul>
 
-        <p class="h4" id="${s.id}-tasks">动手任务</p>
+        <div class="tasks-head">
+          <p class="h4" id="${s.id}-tasks">动手任务</p>
+          ${hasHow ? `<button type="button" class="how-toggle-all" data-how-toggle="${s.id}">展开全部「怎么做」</button>` : ""}
+        </div>
         <ul class="tasks">${tasks}</ul>
 
         <div class="deliverable"><b>验收标准</b>${esc(s.deliverable)}</div>
@@ -363,11 +482,12 @@
   }
 
   const EXTRA_META = [
-    ["errata", "硬件资料与实验勘误"],
+    ["errata", "硬件资料勘误"],
     ["harness", "和 AI 助手协同"],
     ["stack", "在 AI 系统栈中的位置"],
     ["venues", "投稿目标"],
-    ["boards", "你的板卡（两块）"],
+    ["boards", "实验室开发板（FZ5D）"],
+    ["personal-board", "作者个人板卡专栏"],
     ["skills", "硬件周边技能要不要学"],
     ["contract", "量化与数据格式约定"],
     ["general", "总体讨论"],
@@ -382,6 +502,7 @@
 
   function renderToc() {
     const subItems = (s) => [
+      ...(s.reading && s.reading.length ? [[`${s.id}-reading`, "阅读清单"]] : []),
       [`${s.id}-concepts`, "概念"],
       [`${s.id}-tasks`, "动手任务"],
       [`${s.id}-resources`, "学习资料"],
@@ -446,33 +567,61 @@
   }
 
   function renderBoards() {
-    const mb = R.myBoard;
-    $("#my-board").innerHTML = `
-      <dl class="specs">${mb.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-      <div class="board-side">
-        <p class="h3">和 KV260 比</p>
-        <ul>${mb.vsKV260.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-        <p class="h3">这块板能走到哪一步</p>
-        <dl class="reach">${mb.reach.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
-      </div>`;
     const lb = R.labBoard;
     if (lb) {
-      $("#lab-board-name").textContent = "主力板：" + lb.name;
+      $("#lab-board-name").textContent = "实验室主力板：" + lb.name;
       $("#lab-board-lead").textContent = lb.lead;
       $("#lab-board").innerHTML = `
       <dl class="specs">${lb.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
       <div class="board-side">
-        <p class="h3">和选做对照板 AXU4EVB-E 比</p>
-        <ul>${lb.vsMain.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        <p class="h3">硬件特性与工程边界</p>
+        <ul>${lb.highlights.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       </div>`;
-      $("#board-split").innerHTML = lb.split.map(([st, who, what]) =>
-        `<tr><td>${esc(st)}</td><td>${esc(who)}</td><td>${esc(what)}</td></tr>`).join("");
-      $("#board-fallback").textContent = lb.fallback || "";
+      $("#board-split").innerHTML = lb.stagePlan.map(([st, what, focus]) =>
+        `<tr><td>${esc(st)}</td><td>${esc(what)}</td><td>${esc(focus)}</td></tr>`).join("");
+      $("#board-fallback").textContent = lb.note || "";
     }
     $("#board-rows").innerHTML = R.boards.map((b) => `<tr>
       <td>${esc(b.name)}</td>
       <td>${esc(b.chip)}</td><td>${esc(b.spec)}</td><td>${esc(b.price)}</td>
       <td>${esc(b.covers)}</td><td>${esc(b.note)}</td></tr>`).join("");
+  }
+
+  function renderPersonalBoard() {
+    const pb = R.personalBoard;
+    const box = $("#personal-board-content");
+    const notice = $("#personal-notice");
+    if (!pb || !box) return;
+    if (notice) notice.innerHTML = `<p>${esc(pb.notice)}</p>`;
+    const modelsHtml = (pb.models || []).map((m) => `
+      <div class="pb-model">
+        <p class="h3 board-name">${esc(m.name)}</p>
+        <p class="board-lead">${esc(m.lead)}</p>
+        <div class="board-grid">
+          <dl class="specs">${m.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+          <div class="board-side">
+            <p class="h3">关键差异与边界</p>
+            <ul>${m.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+            ${m.reach ? `<p class="h3">各阶段能力评估</p><dl class="reach">${m.reach.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+          </div>
+        </div>
+      </div>`).join("");
+    const cmpHtml = pb.comparisons && pb.comparisons.length
+      ? `<p class="h3 later-title">个人双板对照与扩展实验（不计入实验室主线）</p>
+         <div class="table-scroll"><table class="boards board-split">
+           <thead><tr><th>阶段</th><th>对照实验内容</th><th>观察要点与预期体会</th></tr></thead>
+           <tbody>${pb.comparisons.map(([st, what, why]) => `<tr><td>${esc(st)}</td><td>${esc(what)}</td><td>${esc(why)}</td></tr>`).join("")}</tbody>
+         </table></div>`
+      : "";
+    const notesHtml = pb.bringupNotes && pb.bringupNotes.length
+      ? `<p class="h3 later-title">个人板实测记录与避坑笔记</p>
+         <ul class="pb-notes">${pb.bringupNotes.map((x) => `<li>${concept(x)}</li>`).join("")}</ul>`
+      : "";
+    const refsHtml = pb.refs && pb.refs.length
+      ? `<p class="h3 later-title">相关资料</p>
+         <ul class="pb-refs">${pb.refs.map((r) => `<li>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}${r.zh ? `<span class="zh-tag">中文</span>` : ""}${r.note ? `<span class="res-note">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>`
+      : "";
+    box.innerHTML = modelsHtml + cmpHtml + notesHtml + refsHtml;
   }
 
   function renderErrata() {
@@ -551,13 +700,81 @@
     });
   }
 
+  // ---------- PDF export ----------
+  const DEFAULT_TITLE = document.title;
+  let savedDoneOpenStates = null;
+  let printActive = false;
+
+  function setPdfModalOpen(open) {
+    const modal = $("#pdf-modal");
+    const backdrop = $("#pdf-backdrop");
+    if (!modal || !backdrop) return;
+    modal.hidden = !open;
+    backdrop.hidden = !open;
+    if (open) {
+      const btn = $("#pdf-confirm-btn");
+      if (btn) btn.focus();
+    }
+  }
+
+  function applyPrintState(opts) {
+    if (printActive) return;
+    printActive = true;
+    syncPrintNotes();
+    const includeReading = opts ? opts.reading : true;
+    const includeHow = opts ? opts.how : true;
+    const expandDone = opts ? opts.done : true;
+    const includePersonal = opts ? opts.personal : false;
+
+    document.body.classList.toggle("print-no-reading", !includeReading);
+    document.body.classList.toggle("print-no-how", !includeHow);
+    document.body.classList.toggle("print-hide-personal", !includePersonal);
+
+    savedDoneOpenStates = [];
+    document.querySelectorAll("details.stage-body").forEach((det) => {
+      savedDoneOpenStates.push([det, det.open]);
+      if (expandDone) det.open = true;
+    });
+
+    const suffix = !includeReading && !includeHow ? "-精简版" : "";
+    document.title = `FPGA部署AI学习路线-FZ5D${suffix}`;
+  }
+
+  function restoreAfterPrint() {
+    if (!printActive) return;
+    printActive = false;
+    document.body.classList.remove("print-no-reading", "print-no-how", "print-hide-personal");
+    if (savedDoneOpenStates) {
+      savedDoneOpenStates.forEach(([det, wasOpen]) => { det.open = wasOpen; });
+      savedDoneOpenStates = null;
+    }
+    document.title = DEFAULT_TITLE;
+  }
+
+  function triggerPdfExport() {
+    const opts = {
+      reading: $("#pdf-opt-reading") ? $("#pdf-opt-reading").checked : true,
+      how: $("#pdf-opt-how") ? $("#pdf-opt-how").checked : true,
+      done: $("#pdf-opt-done") ? $("#pdf-opt-done").checked : true,
+      personal: $("#pdf-opt-personal") ? $("#pdf-opt-personal").checked : false,
+    };
+    setPdfModalOpen(false);
+    applyPrintState(opts);
+    // 下一帧调用 print，确保弹窗已隐藏、打印样式与折叠展开已生效
+    requestAnimationFrame(() => {
+      window.print();
+      // 部分浏览器在取消打印时不会触发 afterprint，做兜底恢复
+      setTimeout(restoreAfterPrint, 1000);
+    });
+  }
+
   // ---------- persistence ----------
   function toMarkdown() {
     const now = new Date();
     const lines = [
       "# FPGA 部署 AI 学习路线：讨论记录",
       "",
-      `更新时间：${now.toLocaleString("zh-CN")}　主线预计 ${sum(STAGES.map((s) => s.hours))} 小时，已完成约 ${Math.round(sum(ALL.map(doneHours)))} 小时`,
+      `更新时间：${now.toLocaleString("zh-CN")}　主线预计 ${sum(STAGES.map((s) => s.hours))} 小时，已完成约 ${Math.round(sum(STAGES.map(doneHours)))} 小时`,
       "",
     ];
     if (state.general.trim()) lines.push("## 总体讨论", "", state.general.trim(), "");
@@ -634,6 +851,7 @@
     }
     if (loaded) state = { ...state, ...loaded };
     if (!state.bookmarks || typeof state.bookmarks !== "object") state.bookmarks = {};
+    if (!state.reads || typeof state.reads !== "object") state.reads = {};
     delete state.hours; // 旧版本按每周小时数换算，已改为按阶段小时数
     setStatus(serverOK ? "勾选和笔记会自动保存到 notes/ 目录"
       : HOSTED ? "在线版：勾选和笔记只保存在这个浏览器里" : "没连上本地服务，改动只存在浏览器里。请用 ./start.sh 启动。", !serverOK && !HOSTED);
@@ -721,6 +939,13 @@
       const t = e.target;
       if (t.dataset.task) { state.checks[t.dataset.task] = t.checked; refreshProgress(); save(); }
       else if (t.dataset.contract) { state.contract[t.dataset.contract] = t.checked; save(); }
+      else if (t.dataset.read) {
+        state.reads[t.dataset.read] = t.checked;
+        const li = t.closest(".rd-item");
+        if (li) li.classList.toggle("is-read", t.checked);
+        if (t.dataset.readStage) updateReadingMeta(t.dataset.readStage);
+        save();
+      }
     });
     document.addEventListener("input", (e) => {
       const t = e.target;
@@ -752,6 +977,28 @@
         save();
         return;
       }
+      const openReading = e.target.closest("[data-open-reading]");
+      if (openReading) {
+        setReadingModalOpen(true, openReading.dataset.openReading);
+        return;
+      }
+      const openPdf = e.target.closest("[data-open-pdf-modal]");
+      if (openPdf) {
+        if (isNarrowLayout()) setDrawerOpen(false);
+        setPdfModalOpen(true);
+        return;
+      }
+      const howToggle = e.target.closest("[data-how-toggle]");
+      if (howToggle) {
+        const sec = document.getElementById(howToggle.dataset.howToggle);
+        if (sec) {
+          const dets = [...sec.querySelectorAll("details.how")];
+          const allOpen = dets.length > 0 && dets.every((d) => d.open);
+          dets.forEach((d) => { d.open = !allOpen; });
+          howToggle.textContent = allOpen ? "展开全部「怎么做」" : "收起全部「怎么做」";
+        }
+        return;
+      }
       const tocLink = e.target.closest("#toc-drawer a[href^='#']");
       if (tocLink) {
         const id = tocLink.getAttribute("href").slice(1);
@@ -776,8 +1023,30 @@
     if (backdrop) backdrop.addEventListener("click", () => setDrawerOpen(false));
     const collapseBtn = $("#toc-collapse");
     if (collapseBtn) collapseBtn.addEventListener("click", () => setDesktopCollapsed(true));
+    const readingClose = $("#reading-modal-close");
+    if (readingClose) readingClose.addEventListener("click", () => setReadingModalOpen(false));
+    const readingBackdrop = $("#reading-backdrop");
+    if (readingBackdrop) readingBackdrop.addEventListener("click", () => setReadingModalOpen(false));
+    const pdfClose = $("#pdf-modal-close");
+    if (pdfClose) pdfClose.addEventListener("click", () => setPdfModalOpen(false));
+    const pdfCancel = $("#pdf-cancel-btn");
+    if (pdfCancel) pdfCancel.addEventListener("click", () => setPdfModalOpen(false));
+    const pdfBackdrop = $("#pdf-backdrop");
+    if (pdfBackdrop) pdfBackdrop.addEventListener("click", () => setPdfModalOpen(false));
+    const pdfConfirm = $("#pdf-confirm-btn");
+    if (pdfConfirm) pdfConfirm.addEventListener("click", triggerPdfExport);
+    window.addEventListener("beforeprint", () => {
+      if (!printActive) applyPrintState({ reading: true, how: true, done: true, personal: true });
+    });
+    window.addEventListener("afterprint", restoreAfterPrint);
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && document.body.classList.contains("toc-open")) setDrawerOpen(false);
+      if (e.key === "Escape") {
+        const rdModal = $("#reading-modal");
+        if (rdModal && !rdModal.hidden) { setReadingModalOpen(false); return; }
+        const modal = $("#pdf-modal");
+        if (modal && !modal.hidden) { setPdfModalOpen(false); return; }
+        if (document.body.classList.contains("toc-open")) setDrawerOpen(false);
+      }
     });
     let lastMode = window.innerWidth >= 760;
     window.addEventListener("resize", () => {
@@ -796,6 +1065,7 @@
     renderStages();
     renderToc();
     renderBoards();
+    renderPersonalBoard();
     renderErrata();
     renderHarness();
     renderVenues();

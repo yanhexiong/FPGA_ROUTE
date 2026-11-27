@@ -23,6 +23,13 @@
         为有 AI 基础、没有硬件基础的你设计：先把数字电路、FPGA 工具和加速器设计的基础打牢，板子已经到了，基础阶段就穿插上板实验；之后依次部署分类、检测与分割、多模态和语言模型。
         量化不是这条路线的重点：先用最常见的 INT8 量化自己跑通，重心放在把量化后的模型变成在 FPGA 上运行的电路。
       </p>
+      <div class="hero-actions">
+        <button type="button" class="pdf-btn" data-open-pdf-modal>
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 1.5V5H13M8 7.5v4.5m0 0-2-2m2 2 2-2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>导出 PDF</span>
+        </button>
+        <span class="hero-actions-hint">支持自定义是否包含导读、操作步骤与个人板卡专栏</span>
+      </div>
     </div>
     <div class="wrap map-wrap">
       <svg id="route-map" role="img" aria-labelledby="map-title"><title id="map-title">十个阶段的布线图，上排为基础阶段，下排为部署阶段，下方挂一条可选的 CUDA 支线</title></svg>
@@ -33,16 +40,16 @@
   <section class="wrap brief" aria-label="概况">
     <div class="brief-grid">
       <div>
-        <p class="h3">起点</p>
-        <p>有 AI 基础，熟悉 Python 和 PyTorch；本科学过部分数电、模电，没有 HDL 和 FPGA 经验。本路线以 EdgeBoard FZ5D 为必备开发板；ALINX AXU4EVB-E 是选做的对照板，有则可在各阶段再做一遍，体会不同硬件环境的差别，没有也不影响任何阶段的完成。</p>
+        <p class="h3">起点与硬件</p>
+        <p>有 AI 基础，熟悉 Python 和 PyTorch；本科学过部分数电、模电，没有 HDL 和 FPGA 经验。本路线面向实验室统一使用的 <strong>EdgeBoard FZ5D（XCZU5EV）</strong>，所有必做与进阶主线均只需这一块板即可完整走通。</p>
       </div>
       <div>
         <p class="h3">终点</p>
-        <p>能把量化稀疏后的分类、检测、多模态和语言模型部署到 FPGA，并能自己设计加速器。</p>
+        <p>能把量化稀疏后的分类、检测与分割、多模态和语言模型部署到 FZ5D，并能独立设计、仿真、综合与实测自研加速器。</p>
       </div>
       <div>
-        <p class="h3">分工</p>
-        <p>量化同学的进度不确定，路线不等他：前期用公开工具自己做最常见的 INT8 量化，按一份<a href="#contract">默认格式约定</a>推进。他的成果到了再替换、对比。</p>
+        <p class="h3">分工与阅读</p>
+        <p>量化同学的进度不确定，路线不等他：前期按一份<a href="#contract">默认量化约定</a>用公开工具自己跑通。从 S2 起每个阶段配有独立的「阅读清单」弹窗，列出必读书籍、官方手册章节与核心论文，先读再做。</p>
       </div>
     </div>
 
@@ -68,6 +75,7 @@
           <span>目录书签</span>
         </span>
         <div class="toc-actions">
+          <button type="button" class="toc-pdf-btn" data-open-pdf-modal title="导出为 PDF">PDF</button>
           <a class="toc-top-btn" href="#top" data-toc-target="top" title="回到顶部">顶部</a>
           <button type="button" class="toc-collapse" id="toc-collapse" aria-label="收起书签栏" title="收起书签栏">«</button>
           <button type="button" class="toc-close" id="toc-close" aria-label="关闭书签栏" title="关闭">×</button>
@@ -81,7 +89,7 @@
         </div>
 
         <ul class="toc-top-errata">
-          <li><a href="#errata" data-toc-target="errata">硬件资料与实验勘误</a></li>
+          <li><a href="#errata" data-toc-target="errata">硬件资料勘误</a></li>
         </ul>
 
         <div class="toc-group-label">总览</div>
@@ -98,7 +106,8 @@
           <li><a href="#harness" data-toc-target="harness">和 AI 助手协同</a></li>
           <li><a href="#stack" data-toc-target="stack">在 AI 系统栈中的位置</a></li>
           <li><a href="#venues" data-toc-target="venues">投稿目标</a></li>
-          <li><a href="#boards" data-toc-target="boards">你的板卡（两块）</a></li>
+          <li><a href="#boards" data-toc-target="boards">实验室开发板（FZ5D）</a></li>
+          <li><a href="#personal-board" data-toc-target="personal-board">作者个人板卡专栏</a></li>
           <li><a href="#skills" data-toc-target="skills">硬件周边技能要不要学</a></li>
           <li><a href="#contract" data-toc-target="contract">量化与数据格式约定</a></li>
           <li><a href="#general" data-toc-target="general">总体讨论</a></li>
@@ -111,16 +120,16 @@
     <div class="content-col">
       <section class="extra extra-top" id="errata">
         <div class="extra-head">
-          <h2>硬件资料与实验勘误</h2>
+          <h2>硬件资料勘误</h2>
           <button type="button" class="bm-btn" data-bm="errata" aria-label="将此节加入书签" title="加入书签"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h9a1 1 0 0 1 1 1v12l-5.5-3.3-5.5 3.3v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
         </div>
         <p class="section-lead">
-          上板实测过程中核实出的文档勘误、引脚更正与工具链避坑记录，随实验推进持续补充。
+          厂商手册和原理图里有几处笔误，照抄容易排查很久。下面都是对照实物与芯片手册核对过的更正，动手前先看一遍。
         </p>
         <div class="table-scroll">
           <table class="boards errata-table">
             <thead>
-              <tr><th>位置</th><th>原写法 / 问题</th><th>更正与实测结论</th></tr>
+              <tr><th>位置</th><th>原手册问题</th><th>正确做法</th></tr>
             </thead>
             <tbody id="errata-rows"></tbody>
           </table>
@@ -199,39 +208,41 @@
 
       <section class="extra" id="boards">
         <div class="extra-head">
-          <h2>开发板：EdgeBoard FZ5D 必备，AXU4EVB-E 选做对照</h2>
+          <h2>实验室开发板：EdgeBoard FZ5D（XCZU5EV）</h2>
           <button type="button" class="bm-btn" data-bm="boards" aria-label="将此节加入书签" title="加入书签"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h9a1 1 0 0 1 1 1v12l-5.5-3.3-5.5 3.3v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
         </div>
         <p class="section-lead">
-          主线全部在 FZ5D 上完成，所有必做的上板实验只需要这一块板。若另有 AXU4EVB-E，每个阶段可挑一件事在其上再做一遍，体会换一个硬件环境要改什么、性能怎么变；这些任务标注“选做”，不计入进度。
-          两块板芯片同代、PS 侧内存带宽相同，差别在 DSP 数量、内存容量、有没有 PL 侧 DDR、厂家资料和接口，每一项差别都对应一个能做的对照实验。
+          整条教程主线全部围绕实验室统一配备的 <strong>EdgeBoard FZ5D（XCZU5EV，8 GB DDR4）</strong> 设计。所有必做实验、工具链脚本与性能边界分析均以此板为准，不依赖任何额外开发板。
         </p>
         <p class="h3 board-name" id="lab-board-name"></p>
         <p class="board-lead" id="lab-board-lead"></p>
         <div class="board-grid" id="lab-board"></div>
-        <p class="h3 board-name later-title">选做对照板：ALINX AXU4EVB-E V3.0</p>
-        <p class="board-lead">
-          没有这块板不影响任何阶段的完成。核心板参数来自 ALINX 的 ACU4EV 核心板手册，芯片资源来自 AMD 的选型资料；
-          载板上的接口（MIPI、HDMI/DP 等）我没能读到这块板的手册原文，请以 ALINX 官方手册为准。
-        </p>
-        <div class="board-grid" id="my-board"></div>
-        <p class="h3 later-title">两块板怎么配合（对照部分为选做）</p>
+        <p class="h3 later-title">各阶段在 FZ5D 上的推进重点</p>
         <div class="table-scroll">
           <table class="boards board-split">
-            <thead><tr><th>阶段</th><th>在 FZ5D 上做</th><th>有 AXU4EVB-E 时的对照（选做），体会什么</th></tr></thead>
+            <thead><tr><th>阶段</th><th>在 FZ5D 上完成的核心内容</th><th>关键硬件约束与关注点</th></tr></thead>
             <tbody id="board-split"></tbody>
           </table>
         </div>
         <p class="board-lead board-fallback" id="board-fallback"></p>
-        <p class="h3 later-title">两块板都不够用时</p>
+        <p class="h3 later-title">FZ5D 算力或带宽不够用时的升级选项</p>
         <div class="table-scroll">
           <table class="boards">
             <thead>
-              <tr><th>板卡</th><th>芯片</th><th>关键资源</th><th>价格</th><th>覆盖阶段</th><th>说明</th></tr>
+              <tr><th>板卡</th><th>芯片</th><th>关键资源</th><th>参考价位</th><th>覆盖阶段</th><th>说明</th></tr>
             </thead>
             <tbody id="board-rows"></tbody>
           </table>
         </div>
+      </section>
+
+      <section class="extra extra-personal" id="personal-board">
+        <div class="extra-head">
+          <h2>作者个人板卡专栏：ALINX AXU4EVB-E / AXU4EV-F</h2>
+          <button type="button" class="bm-btn" data-bm="personal-board" aria-label="将此节加入书签" title="加入书签"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h9a1 1 0 0 1 1 1v12l-5.5-3.3-5.5 3.3v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+        </div>
+        <div class="personal-notice" id="personal-notice"></div>
+        <div id="personal-board-content"></div>
       </section>
 
       <section class="extra" id="skills">
@@ -275,8 +286,43 @@
     <span>书签</span>
   </button>
 
+  <div class="reading-backdrop" id="reading-backdrop" hidden></div>
+  <div class="reading-modal" id="reading-modal" role="dialog" aria-modal="true" aria-labelledby="reading-modal-title" hidden>
+    <div class="reading-modal-head">
+      <div>
+        <span class="reading-modal-kicker" id="reading-modal-kicker"></span>
+        <h3 id="reading-modal-title">阅读清单</h3>
+      </div>
+      <div class="reading-modal-head-right">
+        <span class="reading-modal-progress" id="reading-modal-progress"></span>
+        <button type="button" class="pdf-modal-close" id="reading-modal-close" aria-label="关闭阅读清单">×</button>
+      </div>
+    </div>
+    <div class="reading-modal-body" id="reading-modal-body"></div>
+  </div>
+
+  <div class="pdf-backdrop" id="pdf-backdrop" hidden></div>
+  <div class="pdf-modal" id="pdf-modal" role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title" hidden>
+    <div class="pdf-modal-head">
+      <h3 id="pdf-modal-title">导出为 PDF</h3>
+      <button type="button" class="pdf-modal-close" id="pdf-modal-close" aria-label="关闭导出窗口">×</button>
+    </div>
+    <p class="pdf-modal-desc">将按当前勾选进度与笔记排版为 A4 矢量 PDF（文字可选中、链接可点击）。</p>
+    <div class="pdf-options">
+      <label><input type="checkbox" id="pdf-opt-reading" checked><span>包含各阶段「阅读清单（书籍与资料指引）」</span></label>
+      <label><input type="checkbox" id="pdf-opt-how" checked><span>包含逐任务「怎么做」详细步骤</span></label>
+      <label><input type="checkbox" id="pdf-opt-done" checked><span>展开已完成阶段的全部内容</span></label>
+      <label><input type="checkbox" id="pdf-opt-personal"><span>包含「作者个人板卡专栏（ALINX AXU4EV）」</span></label>
+    </div>
+    <p class="pdf-modal-tip">提示：点击下方按钮后，在浏览器打印窗口的目标打印机中选择<strong>「另存为 PDF」</strong>，并建议勾选<strong>「背景图形」</strong>以保留配色与进度条。</p>
+    <div class="pdf-modal-actions">
+      <button type="button" class="pdf-cancel-btn" id="pdf-cancel-btn">取消</button>
+      <button type="button" class="pdf-confirm-btn" id="pdf-confirm-btn">立即导出 PDF</button>
+    </div>
+  </div>
+
   <footer class="wrap foot">
-    <p>各阶段小时数为零基础下的估算投入。路线内容在 <code>web/data.js</code>，改完刷新页面即可；运行 <code>./make_pdf.sh</code> 可重新导出 PDF。</p>
+    <p>各阶段小时数为零基础下的估算投入。路线内容在 <code>web/data.js</code>，改完刷新页面即可；可点击顶部「导出 PDF」直接保存，或运行 <code>./make_pdf.sh</code> 命令行导出。</p>
   </footer>
 
   <script src="data.js"></script>
