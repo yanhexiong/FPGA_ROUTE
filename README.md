@@ -39,7 +39,7 @@ sudo apt install iverilog gtkwave build-essential   # 仿真器、波形查看�
 
 | 目录 | 对应任务 | 内容 |
 |---|---|---|
-| `setup/` | 环境配置 | Vivado 2023.1 安装指南（Windows 与 Ubuntu 两类环境）及安装检查脚本 |
+| `setup/` | 环境配置 | Vivado 2023.1 安装指南（Windows 与 Ubuntu 两类环境）、安装检查脚本与 Linux 工具环境包装脚本 `vivado-env.sh` |
 | `s1/01_first_tb/` | 安装仿真工具，运行第一个 testbench | 完整示例：计数器及其 testbench。读懂后自行增加一项检查，并以 `make check` 检验 |
 | `s1/02_fifo/` | 带 valid/ready 握手的同步 FIFO | 背景知识、规格、接口与验收测试；实验者实现 FIFO |
 | `s1/03_mac/` | INT8 乘加单元 | 规格、接口、Python 参考模型与验收测试；实验者实现 MAC |

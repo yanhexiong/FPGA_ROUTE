@@ -5,8 +5,9 @@
 # make clean    清理仿真与 OOC 产物
 SIM_NS    ?= 4 8 12 16 24 32 36
 OOC_CASES ?= 4:4 8:4 12:4 16:4 24:4 32:4 36:4 32:2.5 32:2.0
-BUILD_DIR ?= build
-VIVADO    ?= vivado
+BUILD_DIR  ?= build
+VIVADO     ?= vivado
+VIVADO_ENV ?= ../../setup/vivado-env.sh
 
 sim: systolic_array.v tb_array.sv
 	@mkdir -p "$(BUILD_DIR)"
@@ -35,7 +36,7 @@ ooc:
 		rm -f "$$dir/exit_code" "$$dir/timing.kv" "$$dir/routed.dcp" || exit; \
 		echo "=== Vivado OOC: N=$$n, period=$${period}ns ==="; \
 		rc=0; \
-		sh vivado-env.sh "$(VIVADO)" -mode batch -log "$$dir/vivado.log" -journal "$$dir/vivado.jou" \
+		sh "$(VIVADO_ENV)" "$(VIVADO)" -mode batch -log "$$dir/vivado.log" -journal "$$dir/vivado.jou" \
 			-source ooc.tcl -tclargs "$$n" "$$period" "$$dir" > "$$dir/console.log" 2>&1 || rc=$$?; \
 		printf "%s\n" "$$rc" > "$$dir/exit_code" || exit; \
 		if [ "$$rc" -ne 0 ]; then \

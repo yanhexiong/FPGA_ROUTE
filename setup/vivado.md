@@ -165,7 +165,12 @@ Windows 用户在 **Vivado 2023.1 Tcl Shell** 中先以 `cd` 进入 `setup` 目�
 - **综合时报告无法获取许可证（license）。** 所选器件不在免费版的支持范围内，或安装时未选择相应的器件系列。运行检查脚本，确认器件已列出。
 - **综合或实现阶段出现无法解释的文件或路径错误。** 检查安装目录与工程目录中是否含有空格或中文字符。
 - **Hardware Manager 找不到下载器。** Windows 上检查电缆驱动是否已安装；Ubuntu 上检查是否执行了 `install_drivers` 并重新插拔；虚拟机中检查 USB 设备是否已直通。
-- **实现阶段进程意外退出。** 通常是内存不足。关闭其他程序，或增加虚拟机的内存分配。
+- **实现阶段进程意外退出，或布线完成后报 `realloc(): invalid pointer` / `Abnormal program termination (6)`。** 若发生在综合/实现中途，通常是内存不足（关闭其他程序或增加虚拟机内存）；若发生在布线完成（`Routing Is Done.`）之后并伴随 `realloc(): invalid pointer`，则是 Linux 上 Vivado 自带 `libtcmalloc` 与系统 `libudev` 混用内存分配器导致。可用本目录的通用包装脚本 [`vivado-env.sh`](vivado-env.sh) 仅对 Vivado / Vitis / Vitis HLS 子进程预加载宿主原生 `libc.so.6` 与 UTF-8 locale：
+  ```bash
+  source /tools/Xilinx/Vivado/2023.1/settings64.sh   # 按实际安装路径调整
+  <仓库目录>/setup/vivado-env.sh vivado -mode batch -source your_script.tcl
+  ```
+  也可传入 `vivado`（图形界面）、`vitis`、`vitis_hls` 或 `xsct`；默认通过 `ldd /bin/sh` 自动探测 `libc.so.6`，需要手动覆盖或关闭预载时可设 `VIVADO_LIBC=/path/to/libc.so.6`（置空则关闭），指定 locale 目录可设 `VIVADO_LOCPATH`。
 - **Vivado 菜单 *Tools → Launch Vitis* 报错 `Vitis IDE launch failed`。** 首先确认安装目录（如 `C:\Xilinx\Vitis\2023.1` 或 `/tools/Xilinx/Vitis/2023.1`）是否存在：若只有 `Vivado` 与 `Vitis_HLS`，说明安装时选成了 *Vivado*，按「安装步骤」第 2 条通过 *Add Design Tools or Devices* 补装 *Vitis Unified Software Platform*。若 Vitis 已存在仍无法由 Vivado 菜单调起，可检查 workspace 路径是否含空格或中文，或直接从开始菜单 / 终端单独启动 **Vitis 2023.1**（先运行 `Vitis\2023.1\settings64.bat` 或 `source settings64.sh`，再执行 `vitis`），再手动新建 Platform 并导入 `.xsa`。
 
 ## 参考资料

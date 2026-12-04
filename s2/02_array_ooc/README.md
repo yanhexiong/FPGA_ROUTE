@@ -43,7 +43,7 @@ S1-04 每个处理单元（PE）执行一次 `INT8 × INT8 + INT32` 乘加，综
 | `systolic_array.v` | `systolic_pe` 与参数化 `systolic_array` 骨架 | 实验者 |
 | `tb_array.sv` | 参数化验收 testbench（支持覆盖 `tb.N`） | 不得修改 |
 | `ooc.tcl` | Vivado 非工程 OOC 综合、布线与报告导出脚本 | 可按需调整 |
-| `vivado-env.sh` | Vivado 子进程环境包装脚本（自动预加载系统 `libc.so.6` 与 UTF-8 locale，规避 `realloc()` 崩溃） | 不得修改 |
+| `../../setup/vivado-env.sh` | 通用 Linux 工具包装脚本（自动预加载系统 `libc.so.6` 与 UTF-8 locale，规避 `realloc()` 崩溃） | 不得修改 |
 | `summarize.py` | 解析报告并生成 `results.csv`、`results.json` | 可按需调整 |
 | `Makefile` | `make`（多组 `N` 仿真）、`make wave`、`make ooc`（仅跑 OOC 扫描）、`make summary` | 不得修改 |
 
@@ -79,8 +79,14 @@ S1-04 每个处理单元（PE）执行一次 `INT8 × INT8 + INT32` 乘加，综
    ```bash
    make ooc
    ```
-   `make ooc` 不再重复跑仿真（请先确认第 2 步 `make` 已通过）；它会经由 `vivado-env.sh` 自动为 Vivado 子进程补齐原生 `libc.so.6` 预加载与 UTF-8 locale，依次在 250 MHz（周期 4 ns）扫描 `N = 4, 8, 12, 16, 24, 32` 与仅综合的 `N = 36`，再对 `N = 32` 尝试 400 MHz（2.5 ns）和 500 MHz（2.0 ns）约束，最后自动调用 `summarize.py` 输出汇总表与 `build/results.csv`。
+   `make ooc` 不再重复跑仿真（请先确认第 2 步 `make` 已通过）；它会自动经由 [`setup/vivado-env.sh`](../../setup/vivado-env.sh) 为 Vivado 子进程补齐原生 `libc.so.6` 预加载与 UTF-8 locale，依次在 250 MHz（周期 4 ns）扫描 `N = 4, 8, 12, 16, 24, 32` 与仅综合的 `N = 36`，再对 `N = 32` 尝试 400 MHz（2.5 ns）和 500 MHz（2.0 ns）约束，最后自动调用 `summarize.py` 输出汇总表与 `build/results.csv`。
    > 若希望先只跑单组快速验证流程，可传参数，例如：`make ooc OOC_CASES="4:4 32:4"`。
+   >
+   > **关于 `setup/vivado-env.sh` 的手动用法（通用 Linux 包装脚本）：** 跑 `make ooc` 时无需手动调用；如果你在 Linux 上直接运行 `vivado`、`vitis`、`vitis_hls` 或 `xsct`（例如构建 S2-01 模板或后续实验脚本）也遇到 `realloc(): invalid pointer` 崩溃，只需在加载 `settings64.sh` 后把它包在工具命令前面即可，例如：
+   > ```bash
+   > ../../setup/vivado-env.sh vivado -mode batch -source your_script.tcl
+   > ```
+   > 如需手动指定或关闭 `libc.so.6` 预载、或指定 UTF-8 locale 目录，可设置环境变量 `VIVADO_LIBC=/path/to/libc.so.6`（置空则关闭）与 `VIVADO_LOCPATH=/path/to/locale`。
 4. 对照 `build/results.csv` 与各目录的 `timing.rpt`，整理出一份 `N–资源–时序` 汇总表与趋势图，记录：
    - `N = 32` 与 `N = 36` 在 DSP 使用数和 LUT 使用数上的拐点变化；
    - `N = 32` 在 250 MHz 时的 `WNS` 估算频率，与 400/500 MHz 实跑布线结果的差异；
