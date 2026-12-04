@@ -43,8 +43,9 @@ S1-04 每个处理单元（PE）执行一次 `INT8 × INT8 + INT32` 乘加，综
 | `systolic_array.v` | `systolic_pe` 与参数化 `systolic_array` 骨架 | 实验者 |
 | `tb_array.sv` | 参数化验收 testbench（支持覆盖 `tb.N`） | 不得修改 |
 | `ooc.tcl` | Vivado 非工程 OOC 综合、布线与报告导出脚本 | 可按需调整 |
+| `vivado-env.sh` | Vivado 子进程环境包装脚本（自动预加载系统 `libc.so.6` 与 UTF-8 locale，规避 `realloc()` 崩溃） | 不得修改 |
 | `summarize.py` | 解析报告并生成 `results.csv`、`results.json` | 可按需调整 |
-| `Makefile` | `make`（多组 `N` 仿真）、`make wave`、`make ooc`、`make summary` | 不得修改 |
+| `Makefile` | `make`（多组 `N` 仿真）、`make wave`、`make ooc`（仅跑 OOC 扫描）、`make summary` | 不得修改 |
 
 ## 题目与规格
 
@@ -74,12 +75,11 @@ S1-04 每个处理单元（PE）执行一次 `INT8 × INT8 + INT32` 乘加，综
 
 1. 补全 `systolic_array.v` 中的 `systolic_pe` 与 `systolic_array`。注意 `rst` 与 `clear` 优先级：`rst` 清零全部寄存器；`clear` 有效的上升沿仅清零累加器，不执行本拍乘加。
 2. 运行 `make`，对 `N = 4, 8, 12, 16, 24, 32, 36` 依次做功能仿真，确认全部输出 `PASS N=...`。若某一组失败，运行 `make wave` 查看 `N = 4` 的波形并从第一处错误时刻排查。
-3. 在终端加载 Vivado 2023.1 环境（`source <Vivado>/settings64.sh`）后运行：
+3. 在终端加载 Vivado 2023.1 环境（`source <Vivado>/settings64.sh`，例如本机为 `source ~/Xilinx/Vivado/2023.1/settings64.sh`）后运行：
    ```bash
    make ooc
    ```
-   脚本会依次在 250 MHz（周期 4 ns）扫描 `N = 4, 8, 12, 16, 24, 32` 与仅综合的 `N = 36`，再对 `N = 32` 尝试 400 MHz（2.5 ns）和 500 MHz（2.0 ns）约束，最后自动调用 `summarize.py` 输出汇总表与 `build/results.csv`。
-   > 若 Linux 宿主遇到 `realloc(): invalid pointer` 崩溃，可带 `LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libc.so.6` 运行 `make ooc`。
+   `make ooc` 不再重复跑仿真（请先确认第 2 步 `make` 已通过）；它会经由 `vivado-env.sh` 自动为 Vivado 子进程补齐原生 `libc.so.6` 预加载与 UTF-8 locale，依次在 250 MHz（周期 4 ns）扫描 `N = 4, 8, 12, 16, 24, 32` 与仅综合的 `N = 36`，再对 `N = 32` 尝试 400 MHz（2.5 ns）和 500 MHz（2.0 ns）约束，最后自动调用 `summarize.py` 输出汇总表与 `build/results.csv`。
    > 若希望先只跑单组快速验证流程，可传参数，例如：`make ooc OOC_CASES="4:4 32:4"`。
 4. 对照 `build/results.csv` 与各目录的 `timing.rpt`，整理出一份 `N–资源–时序` 汇总表与趋势图，记录：
    - `N = 32` 与 `N = 36` 在 DSP 使用数和 LUT 使用数上的拐点变化；

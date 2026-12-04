@@ -57,7 +57,3 @@ if {$n * $n > 1248} {
     close $fp
     puts "FZ5D_ROUTE_COMPLETE"
 }
-
-set fp [open $out/exit_code w]
-puts $fp 0
-close $fp

@@ -7,7 +7,17 @@ from pathlib import Path
 
 def parse_case(folder: Path) -> dict:
     n, period = map(float, folder.name[1:].split("_"))
+    exit_file = folder / "exit_code"
+    if not exit_file.is_file():
+        raise SystemExit(f"Missing Vivado status in {folder}; see console.log")
+    exit_code = int(exit_file.read_text().strip())
+    if exit_code != 0:
+        raise SystemExit(f"Vivado exited {exit_code} in {folder}; see console.log")
     routed = (folder / "timing.kv").is_file()
+    if not routed:
+        console = (folder / "console.log").read_text(errors="replace").splitlines()
+        if "FZ5D_DSP_CAPACITY_POINT_SYNTH_ONLY" not in console:
+            raise SystemExit(f"Incomplete routed results in {folder}; see console.log")
     timing = {}
     if routed:
         timing = dict(
@@ -39,8 +49,6 @@ def parse_case(folder: Path) -> dict:
     wns = float(timing["wns_ns"]) if routed else None
     whs = float(timing["whs_ns"]) if routed else None
     dsp = count("DSPs")
-    exit_file = folder / "exit_code"
-    exit_code = int(exit_file.read_text().strip()) if exit_file.is_file() else 0
 
     return dict(
         N=int(n),
