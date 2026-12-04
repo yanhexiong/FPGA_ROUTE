@@ -37,15 +37,15 @@ module tb_pe;
             @(posedge clk);
             #1;
             if (acc !== exp_acc) begin
-                $display("FAIL 周期 %0d：acc 应为 %0d，实际为 %0d", cycle, exp_acc, acc);
+                $display("FAIL cycle %0d: acc expected %0d, got %0d", cycle, exp_acc, acc);
                 errors = errors + 1;
             end
             if (a_out !== exp_a_out) begin
-                $display("FAIL 周期 %0d：a_out 应为 %0d，实际为 %0d", cycle, exp_a_out, a_out);
+                $display("FAIL cycle %0d: a_out expected %0d, got %0d", cycle, exp_a_out, a_out);
                 errors = errors + 1;
             end
             if (b_out !== exp_b_out) begin
-                $display("FAIL 周期 %0d：b_out 应为 %0d，实际为 %0d", cycle, exp_b_out, b_out);
+                $display("FAIL cycle %0d: b_out expected %0d, got %0d", cycle, exp_b_out, b_out);
                 errors = errors + 1;
             end
             if (errors == 0) cycle = cycle + 1;
@@ -68,9 +68,9 @@ module tb_pe;
         if (errors == 0)
             $display("PASS：pe 的 %0d 个周期与示例时序一致", cycle);
         else begin
-            $display("FAIL：周期 %0d 与示例时序不一致（只显示第一个出错的周期，请先修正它）", cycle);
+            $display("FAIL: cycle %0d mismatch against example timing (showing first failing cycle only)", cycle);
             if (^acc === 1'bx)
-                $display("acc 是 x 或 z，说明还没有驱动它，先把 pe.v 写完。");
+                $display("Hint: acc is x or z; finish implementing pe.v first.");
         end
         $finish(0);                      // 参数 0：结束时不打印 $finish 的提示行
     end

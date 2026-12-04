@@ -20,7 +20,7 @@ module tb_axil;
     integer writes = 0, reads = 0, aw_count = 0, w_count = 0, ar_count = 0;
     localparam [1:0] OK = 2'b00, ERR = 2'b10;
 
-    always #10000 $fatal(1, "FAIL: 仿真超时，请检查 valid/ready 握手是否卡死");
+    always #10000 $fatal(1, "FAIL: simulation timeout (check valid/ready handshake deadlock)");
 
     always @(posedge aclk)
         if (aresetn) begin
@@ -62,26 +62,26 @@ module tb_axil;
         while (!s_axi_bvalid) @(negedge aclk);
         repeat (stall + 1) begin
             if (!s_axi_bvalid || s_axi_bresp !== resp || s_axi_awready || s_axi_wready)
-                $fatal(1, "FAIL: B 通道响应异常或未等 B 握手完成即接收新写事务");
+                $fatal(1, "FAIL: unexpected B response or early AW/W ready before B handshake");
             @(negedge aclk);
         end
         s_axi_bready = 1;
         @(negedge aclk);
         s_axi_bready = 0;
-        if (s_axi_bvalid) $fatal(1, "FAIL: B 握手完成后 s_axi_bvalid 未撤销");
+        if (s_axi_bvalid) $fatal(1, "FAIL: s_axi_bvalid stayed high after B handshake");
     endtask
 
     task automatic r(input [31:0] data, input [1:0] resp, input integer stall);
         while (!s_axi_rvalid) @(negedge aclk);
         repeat (stall + 1) begin
             if (!s_axi_rvalid || s_axi_rdata !== data || s_axi_rresp !== resp || s_axi_arready)
-                $fatal(1, "FAIL: R 通道读回 %h/%b，期望 %h/%b", s_axi_rdata, s_axi_rresp, data, resp);
+                $fatal(1, "FAIL: R mismatch got %h/%b expected %h/%b", s_axi_rdata, s_axi_rresp, data, resp);
             @(negedge aclk);
         end
         s_axi_rready = 1;
         @(negedge aclk);
         s_axi_rready = 0;
-        if (s_axi_rvalid) $fatal(1, "FAIL: R 握手完成后 s_axi_rvalid 未撤销");
+        if (s_axi_rvalid) $fatal(1, "FAIL: s_axi_rvalid stayed high after R handshake");
     endtask
 
     task automatic wr(input [15:0] addr, input [31:0] data, input [3:0] strb,
@@ -117,7 +117,7 @@ module tb_axil;
             aw('h08, 0);
             begin
                 repeat (4) @(negedge aclk);
-                if (s_axi_bvalid) $fatal(1, "FAIL: W 尚未到达即拉高 s_axi_bvalid");
+                if (s_axi_bvalid) $fatal(1, "FAIL: s_axi_bvalid asserted before W arrived");
                 w('h11223344, 'hf, 0);
             end
         join
@@ -128,7 +128,7 @@ module tb_axil;
             w('hffffffff, 4'hf, 0);
             begin
                 repeat (4) @(negedge aclk);
-                if (s_axi_bvalid) $fatal(1, "FAIL: AW 尚未到达即拉高 s_axi_bvalid");
+                if (s_axi_bvalid) $fatal(1, "FAIL: s_axi_bvalid asserted before AW arrived");
                 aw('h0c, 0);
             end
         join
@@ -169,7 +169,7 @@ module tb_axil;
         r('h11ad33ef, OK, 6);
         rd('h08, 3, OK);
         if (aw_count != writes || w_count != writes || ar_count != reads)
-            $fatal(1, "FAIL: 通道握手计数不一致");
+            $fatal(1, "FAIL: channel handshake count mismatch");
 
         // 8. 带未完成事务的中途复位检查
         aw('h08, 0);
@@ -178,7 +178,7 @@ module tb_axil;
         aresetn = 1;
         w(7, 15, 0);
         repeat (4) @(negedge aclk);
-        if (s_axi_bvalid) $fatal(1, "FAIL: 复位前残留的 AW 在复位后错误生效");
+        if (s_axi_bvalid) $fatal(1, "FAIL: pending AW survived reset");
 
         aw('h0c, 0);
         ar('h08);
@@ -186,7 +186,7 @@ module tb_axil;
         aresetn = 0;
         repeat (2) @(negedge aclk);
         if (s_axi_rvalid || s_axi_bvalid || s_axi_awready || s_axi_wready || s_axi_arready)
-            $fatal(1, "FAIL: 复位期间部分 valid/ready 信号未拉低");
+            $fatal(1, "FAIL: valid/ready outputs not deasserted during reset");
         aresetn = 1;
         rd('h0c, 0, OK);
         rd('h10, 0, OK);

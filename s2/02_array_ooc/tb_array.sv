@@ -33,7 +33,7 @@ module tb;
 
         seed = 42;
         repeat (2) @(negedge clk);
-        if (c_out !== 0) $fatal(1, "FAIL: 复位后 c_out 应全为 0");
+        if (c_out !== 0) $fatal(1, "FAIL: c_out must be 0 after reset");
         rst = 0;
 
         for (trial = 0; trial < 12; trial = trial + 1) begin
@@ -47,7 +47,7 @@ module tb;
             a_west = 0;
             b_north = 0;
             @(negedge clk);
-            if (c_out !== 0) $fatal(1, "FAIL: clear 后 c_out 应全为 0");
+            if (c_out !== 0) $fatal(1, "FAIL: c_out must be 0 after clear");
             clear = 0;
 
             for (t = 0; t < 3*N-2; t = t + 1) begin

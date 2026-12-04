@@ -36,19 +36,19 @@ module tb_sync_fifo;
         if (checking) begin
             // 1. 状态信号必须和模型一致
             if (s_ready !== (wr_n - rd_n < DEPTH)) begin
-                $display("FAIL t=%0d ns: s_ready=%b，但 FIFO 里有 %0d 个数据（深度 %0d）",
+                $display("FAIL t=%0d ns: s_ready=%b, FIFO count=%0d (DEPTH=%0d)",
                          $time, s_ready, wr_n - rd_n, DEPTH);
                 errors = errors + 1;
             end
             if (m_valid !== (wr_n - rd_n > 0)) begin
-                $display("FAIL t=%0d ns: m_valid=%b，但 FIFO 里有 %0d 个数据",
+                $display("FAIL t=%0d ns: m_valid=%b, FIFO count=%0d",
                          $time, m_valid, wr_n - rd_n);
                 errors = errors + 1;
             end
             // 2. 读出握手：数据必须是最早写入、还没被读走的那个
             if (m_valid === 1'b1 && m_ready && wr_n > rd_n) begin
                 if (m_data !== model[rd_n % MAXN]) begin
-                    $display("FAIL t=%0d ns: 第 %0d 个读出数据是 %0d，应该是 %0d",
+                    $display("FAIL t=%0d ns: read #%0d got %0d, expected %0d",
                              $time, rd_n, m_data, model[rd_n % MAXN]);
                     errors = errors + 1;
                 end
@@ -60,7 +60,7 @@ module tb_sync_fifo;
                 wr_n = wr_n + 1;
             end
             if (errors > 20) begin
-                $display("错误超过 20 处，提前结束。打开 wave.vcd 从第一处错误开始看。");
+                $display("FAIL: over 20 errors, stopping early; inspect wave.vcd from the first error");
                 $finish;
             end
         end
@@ -78,8 +78,8 @@ module tb_sync_fifo;
         repeat (3) @(posedge clk);
         #1 rst = 0;
         if (s_ready !== 1'b1 || m_valid !== 1'b0) begin
-            $display("FAIL 复位后应为空：s_ready=%b（应为 1），m_valid=%b（应为 0）", s_ready, m_valid);
-            $display("如果显示 z 或 x，说明输出还没有驱动，先把 sync_fifo.v 写完。");
+            $display("FAIL: FIFO must be empty after reset: s_ready=%b (expected 1), m_valid=%b (expected 0)", s_ready, m_valid);
+            $display("Hint: if outputs show x or z, finish driving outputs in sync_fifo.v first.");
             $finish;
         end
         checking = 1;
@@ -95,7 +95,7 @@ module tb_sync_fifo;
         end
         s_valid = 0;
         if (wr_n != DEPTH) begin
-            $display("FAIL 连续写 %0d 拍后应该正好写进 %0d 个（写满），实际写进 %0d 个", DEPTH + 4, DEPTH, wr_n);
+            $display("FAIL: expected %0d pushes after %0d write cycles (full), got %0d", DEPTH, DEPTH + 4, wr_n);
             errors = errors + 1;
         end
 
@@ -104,7 +104,7 @@ module tb_sync_fifo;
         repeat (DEPTH + 4) @(posedge clk);
         #1 m_ready = 0;
         if (rd_n != DEPTH) begin
-            $display("FAIL 读空阶段应该正好读出 %0d 个，实际读出 %0d 个", DEPTH, rd_n);
+            $display("FAIL: expected %0d pops during drain, got %0d", DEPTH, rd_n);
             errors = errors + 1;
         end
 
@@ -125,12 +125,12 @@ module tb_sync_fifo;
         repeat (DEPTH + 4) @(posedge clk);
         #1;
         if (wr_n != rd_n) begin
-            $display("FAIL 结束时写入 %0d 个、读出 %0d 个，有数据丢失或多出", wr_n, rd_n);
+            $display("FAIL: total pushed=%0d != popped=%0d at end of test", wr_n, rd_n);
             errors = errors + 1;
         end
 
         if (errors == 0) $display("PASS：共写入并按顺序读出 %0d 个数据，满、空、同时读写都正确", wr_n);
-        else             $display("共 %0d 处错误", errors);
+        else             $display("FAIL: %0d error(s)", errors);
         $finish;
     end
 endmodule

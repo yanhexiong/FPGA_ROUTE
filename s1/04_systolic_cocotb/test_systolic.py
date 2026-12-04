@@ -59,13 +59,11 @@ def read_c(dut):
     v = dut.c_out.value
     if not v.is_resolvable:
         bad = unresolved(v)
-        names = "、".join(f"C[{i}][{j}]" for i, j in bad[:4]) + ("……" if len(bad) > 4 else "")
+        names = ", ".join(f"C[{i}][{j}]" for i, j in bad[:4]) + ("..." if len(bad) > 4 else "")
         raise AssertionError(
-            f"c_out 含有 x 或 z：16 个元素中有 {len(bad)} 个不是确定的数（{names}）。\n"
-            "复位之后 c_out 是确定的 0（已检查），输入数据之后才出现 x，说明有 PE 的 a_in 或 b_in 没有被驱动。\n"
-            "请检查 systolic4x4.v 中数据入口的连线：a_west、b_north 是输入端口，只能出现在 assign 的右边；\n"
-            "把它们写在 assign 的左边不会有编译错误，但会使 a_h[i][0]、b_v[0][j] 悬空，乘加的结果因此变成 x。\n"
-            "若只有部分元素含 x，则检查对应 PE 的 a_in、b_in 连线。"
+            f"c_out contains x or z in {len(bad)} of {N*N} cells ({names}).\n"
+            "c_out was valid 0 after reset, so x appeared only after driving inputs: an input wire to a PE is undriven.\n"
+            "Check a_west / b_north assignments in systolic4x4.v (inputs must be on the RHS of assign)."
         )
     word = v.to_unsigned() if hasattr(v, "to_unsigned") else int(v)
     return np.array(unpack_signed(word, 32, N * N), dtype=np.int64).reshape(N, N)
@@ -85,8 +83,8 @@ async def reset(dut):
     v = dut.c_out.value
     if not v.is_resolvable:
         raise AssertionError(
-            f"复位之后 c_out 仍含有 x 或 z（{len(unresolved(v))} 个元素）：此时所有 acc 都应为 0，与输入无关。\n"
-            "可能的原因：c_out 没有接到各 PE 的 acc；或 pe 的复位没有生效（先用 make pe 检查 pe）。"
+            f"c_out contains x or z after reset ({len(unresolved(v))} cells); all acc must be 0 regardless of inputs.\n"
+            "Check c_out wiring to each PE's acc or reset logic inside pe.v (run 'make pe' first)."
         )
 
 
@@ -121,8 +119,8 @@ def side_by_side(got, want):
     def row(r):
         return "[" + " ".join(f"{int(v):{w}d}" for v in r) + "]"
 
-    width = len(row(got[0]))                 # 一个矩阵行的显示宽度（均为 ASCII）
-    head = "阵列输出" + " " * max(width - 8 + 4, 1) + "正确答案"   # 汉字占两列，“阵列输出”共 8 列
+    width = len(row(got[0]))
+    head = "DUT Output".ljust(width + 4) + "Expected"
     return "\n".join([head] + [f"{row(g)}    {row(t)}" for g, t in zip(got, want)])
 
 
@@ -132,14 +130,14 @@ def check(dut, A, B, C, name, quiet=False):
         diff = np.argwhere(C != golden)
         i, j = diff[0]
         msg = (
-            f"{name}：C[{i}][{j}] = {C[i][j]}，应为 {golden[i][j]}，共 {len(diff)} 个元素不一致\n"
+            f"{name}: C[{i}][{j}] = {C[i][j]}, expected {golden[i][j]} ({len(diff)} mismatches)\n"
             + side_by_side(C, golden)
         )
         if np.array_equal(C, golden.T):
-            msg += "\n提示：阵列输出恰为正确答案的转置，请检查 c_out 中 C[i][j] 的位置是否写成了 (j*4+i)*32。"
+            msg += "\nHint: output equals transpose of expected; check (i*4+j)*32 indexing in c_out."
         raise AssertionError(msg)
     if not quiet:
-        dut._log.info(f"{name}：通过")
+        dut._log.info(f"{name}: PASS")
 
 
 @cocotb.test()
@@ -149,7 +147,7 @@ async def test_identity(dut):
     A = np.eye(N, dtype=np.int64)
     B = np.arange(1, N * N + 1, dtype=np.int64).reshape(N, N)
     C = await matmul(dut, A, B)
-    check(dut, A, B, C, "单位矩阵")
+    check(dut, A, B, C, "identity")
 
 
 @cocotb.test()
@@ -164,8 +162,8 @@ async def test_random(dut):
             A[:] = -128
             B[:] = -128
         C = await matmul(dut, A, B)
-        check(dut, A, B, C, f"随机第 {trial} 组", quiet=True)
-    dut._log.info("20 组随机矩阵：全部通过")
+        check(dut, A, B, C, f"random[{trial}]", quiet=True)
+    dut._log.info("20 random matrices: PASS")
 
 
 @cocotb.test()
@@ -177,7 +175,7 @@ async def test_clear_between_runs(dut):
     A2, B2 = rng.integers(-128, 128, size=(N, N)), rng.integers(-128, 128, size=(N, N))
     await matmul(dut, A1, B1)
     C2 = await matmul(dut, A2, B2)
-    check(dut, A2, B2, C2, "第二次矩阵乘")
+    check(dut, A2, B2, C2, "second_matmul")
 
 
 @cocotb.test()
@@ -191,7 +189,7 @@ async def test_clear_priority(dut):
     A = np.full((N, N), 3, dtype=np.int64)
     B = np.full((N, N), 5, dtype=np.int64)
     C = await matmul(dut, A, B)
-    check(dut, A, B, C, "清零之前")             # 此时每个 acc 均为 4 × 15 = 60，不为 0
+    check(dut, A, B, C, "before_clear")             # 此时每个 acc 均为 4 × 15 = 60，不为 0
 
     dut.a_west.value = pack([7] * N, 8)
     dut.b_north.value = pack([9] * N, 8)
@@ -205,7 +203,7 @@ async def test_clear_priority(dut):
     zeros = np.zeros((N, N), dtype=np.int64)
     if not np.array_equal(got, zeros):
         raise AssertionError(
-            "clear 有效的那个上升沿之后，所有 acc 均应为 0\n"
+            "All acc must be 0 after a clock edge with clear=1\n"
             + side_by_side(got, zeros)
-            + "\n提示：若 C[0][0] = 63，说明 clear 那一拍写入了本拍的乘积 7 × 9，而不是 0。"
+            + "\nHint: if C[0][0] = 63, clear loaded 7*9 instead of zeroing acc."
         )

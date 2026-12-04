@@ -31,11 +31,11 @@ module tb_led_flow;
     task check(input [3:0] want);
         begin
             if (led !== want) begin
-                $display("FAIL t=%0d ns 第 %0d 段: led=%b，应为 %b", $time, seg, led, want);
-                if (^led === 1'bx) $display("      led 是 x 或 z：寄存器没有被复位或赋值");
+                $display("FAIL t=%0d ns seg %0d: led=%b, expected %b", $time, seg, led, want);
+                if (^led === 1'bx) $display("      Hint: led is x or z (register not reset or assigned)");
                 errors = errors + 1;
                 if (errors >= 10) begin
-                    $display("错误已有 10 处，提前结束。先看第一处：对照 README 示例时序，数一数 led 应在第几个周期变化。");
+                    $display("FAIL: 10 errors reached, stopping early; check first failing cycle against README timing");
                     $finish;
                 end
             end
@@ -86,7 +86,7 @@ module tb_led_flow;
         tick(1);       exp = rotl(exp); check(exp);
 
         if (errors == 0) $display("PASS：复位、移位时刻、暂停与恢复、运行中复位都正确");
-        else             $display("共 %0d 处错误", errors);
+        else             $display("FAIL: %0d error(s)", errors);
         $finish;
     end
 endmodule

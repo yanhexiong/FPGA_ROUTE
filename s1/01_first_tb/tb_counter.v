@@ -32,7 +32,7 @@ module tb_counter;
             @(posedge clk); #1;           // 等上升沿，稍后 1 ns 再看输出
             golden = golden + 1;          // 4 位寄存器自动回绕：15 + 1 = 0
             if (q !== golden) begin       // !== 连 x、z 也会比较，比 != 严格
-                $display("FAIL t=%0d ns: q=%0d, 期望 %0d", $time, q, golden);
+                $display("FAIL t=%0d ns: q=%0d, expected %0d", $time, q, golden);
                 errors = errors + 1;
             end
         end
@@ -42,12 +42,12 @@ module tb_counter;
         repeat (3) @(posedge clk);
         #1;
         if (q !== golden) begin
-            $display("FAIL: en=0 时计数器不该变化，q=%0d, 期望 %0d", q, golden);
+            $display("FAIL: q must hold when en=0, q=%0d, expected %0d", q, golden);
             errors = errors + 1;
         end
 
         if (errors == 0) $display("PASS：计数、回绕、保持都正确");
-        else             $display("共 %0d 处错误", errors);
+        else             $display("FAIL: %0d error(s)", errors);
         $finish;
     end
 endmodule

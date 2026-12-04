@@ -29,7 +29,7 @@ module tb_axis;
     always @(posedge aclk)
         if (aresetn) begin
             if (previous_stall && (!m_axis_tvalid || output_beat !== held))
-                $fatal(1, "FAIL: 下游反压期间 VALID/TDATA/TKEEP/TLAST 发生跳变");
+                $fatal(1, "FAIL: TVALID/TDATA/TKEEP/TLAST changed under downstream backpressure");
             previous_stall <= m_axis_tvalid && !m_axis_tready;
             source_stalled <= s_axis_tvalid && !s_axis_tready;
             held <= output_beat;
@@ -41,7 +41,7 @@ module tb_axis;
             previous_end <= m_axis_tvalid && m_axis_tready && m_axis_tlast;
             if (m_axis_tvalid && m_axis_tready) begin
                 if (received >= sent || output_beat !== source[received])
-                    $fatal(1, "FAIL: 第 %0d 拍数据不一致，收到 %h，期望 %h",
+                    $fatal(1, "FAIL: beat %0d mismatch got %h expected %h",
                         received, output_beat, source[received]);
                 received <= received + 1;
                 if (m_axis_tlast) frames <= frames + 1;
@@ -65,10 +65,10 @@ module tb_axis;
                 if (beat == frame % 12) source[pos][35:32] = (1 << (1 + frame % 4)) - 1;
                 pos = pos + 1;
             end
-        if (pos != TOTAL) $fatal(1, "FAIL: 测试序列长度异常");
+        if (pos != TOTAL) $fatal(1, "FAIL: invalid test sequence length");
 
         repeat (3) @(negedge aclk);
-        if (m_axis_tvalid || s_axis_tready) $fatal(1, "FAIL: 复位期间 s_axis_tready 与 m_axis_tvalid 均应为 0");
+        if (m_axis_tvalid || s_axis_tready) $fatal(1, "FAIL: s_axis_tready and m_axis_tvalid must be 0 during reset");
         aresetn = 1;
 
         for (cycles = 0; received < TOTAL && cycles < 3000; cycles = cycles + 1) begin
@@ -84,7 +84,7 @@ module tb_axis;
 
         if (received != TOTAL || frames != 72 || partial != 54 ||
             in_stalls == 0 || out_stalls == 0 || (DEPTH > 1 && (adjacent == 0 || simultaneous == 0)))
-            $fatal(1, "FAIL: 测试未完成或覆盖不足 sent=%0d recv=%0d frames=%0d partial=%0d stalls=%0d/%0d adjacent=%0d",
+            $fatal(1, "FAIL: unfinished or insufficient coverage sent=%0d recv=%0d frames=%0d partial=%0d stalls=%0d/%0d adjacent=%0d",
                 sent, received, frames, partial, in_stalls, out_stalls, adjacent);
 
         // 在下游反压状态下写入一拍，验证复位能否清空滞留帧
@@ -93,13 +93,13 @@ module tb_axis;
         s_axis_tvalid = 1;
         @(negedge aclk);
         s_axis_tvalid = 0;
-        if (!m_axis_tvalid) $fatal(1, "FAIL: 反压下写入的数据未出现在输出端");
+        if (!m_axis_tvalid) $fatal(1, "FAIL: queued beat did not appear at output under backpressure");
 
         aresetn = 0;
         repeat (2) @(negedge aclk);
         aresetn = 1;
         @(negedge aclk);
-        if (m_axis_tvalid) $fatal(1, "FAIL: 复位后旧帧仍滞留在 FIFO 中");
+        if (m_axis_tvalid) $fatal(1, "FAIL: stale frame survived reset");
 
         $display("PASS AXIS depth=%0d beats=%0d frames=%0d partial=%0d stalls=%0d/%0d consecutive_frames=%0d",
             DEPTH, received, frames, partial, in_stalls, out_stalls, adjacent);

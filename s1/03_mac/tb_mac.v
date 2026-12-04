@@ -26,7 +26,7 @@ module tb_mac;
         $dumpvars(0, tb_mac);
         $readmemh("vectors.hex", vec);
         if (^vec[N-1] === 1'bx) begin
-            $display("没读到完整的 vectors.hex，先运行 python3 gen_vectors.py");
+            $display("FAIL: incomplete vectors.hex; run python3 gen_vectors.py first");
             $finish;
         end
 
@@ -34,8 +34,8 @@ module tb_mac;
         repeat (2) @(posedge clk);
         #1 rst = 0;
         if (acc !== 0) begin
-            $display("FAIL 复位后 acc 应为 0，实际是 %0d", acc);
-            if (^acc === 1'bx) $display("acc 是 x 或 z，说明还没有驱动它，先把 mac.v 写完。");
+            $display("FAIL: acc must be 0 after reset, got %0d", acc);
+            if (^acc === 1'bx) $display("Hint: acc is x or z; finish driving acc in mac.v first.");
             $finish;
         end
 
@@ -49,18 +49,18 @@ module tb_mac;
             @(posedge clk);
             #1;
             if (acc !== expected) begin
-                $display("FAIL 第 %0d 拍: valid=%b clear=%b a=%0d b=%0d → acc=%0d，应为 %0d",
+                $display("FAIL cycle %0d: valid=%b clear=%b a=%0d b=%0d -> acc=%0d, expected %0d",
                          i, in_valid, clear, a, b, acc, expected);
                 errors = errors + 1;
                 if (errors >= 10) begin
-                    $display("错误已有 10 处，提前结束。先看第一处：多半是符号扩展或者优先级问题。");
+                    $display("FAIL: 10 errors reached, stopping early; check sign extension or priority at first failure");
                     $finish;
                 end
             end
         end
 
         if (errors == 0) $display("PASS：%0d 拍全部和 Python 参考答案一致", N);
-        else             $display("共 %0d 处错误", errors);
+        else             $display("FAIL: %0d error(s)", errors);
         $finish;
     end
 endmodule
