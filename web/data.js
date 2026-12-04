@@ -167,7 +167,8 @@ window.ROUTE = {
             refs: [
               { name: "AMD UG906：Report Timing Summary", url: "https://docs.amd.com/r/2023.1-English/ug906-vivado-design-analysis/Report-Timing-Summary", note: "解读 WNS、WHS、逻辑级数与未约束端点" },
               { name: "AMD UG903：Vivado Using Constraints", url: "https://docs.amd.com/r/2023.1-English/ug903-vivado-using-constraints", note: "OOC 时钟约束与基本 XDC 写法" }
-            ]
+            ],
+            lab: "s2/02_array_ooc"
           }
         },
         {
@@ -187,7 +188,8 @@ window.ROUTE = {
               { name: "Arm IHI 0022：AMBA AXI and ACE Protocol Specification", url: "https://developer.arm.com/documentation/ihi0022/latest", note: "AXI4-Lite 通道握手与依赖关系规范" },
               { name: "AMD PG267：AXI Verification IP（AXI VIP）", url: "https://docs.amd.com/r/en-US/pg267-axi-vip/IP-Facts", note: "在 Vivado 中用 AXI VIP 生成主端激励并检查协议" },
               { name: "AMD UG1037：Vivado Design Suite AXI Reference Guide", url: "https://docs.amd.com/v/u/en-US/ug1037-vivado-axi-reference-guide", note: "AXI 协议在 Vivado 中的实用说明" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
@@ -205,7 +207,8 @@ window.ROUTE = {
             done: "FZ5D 串口稳定打印正确的 ID 值与多组寄存器加法、部分写校验结果，理解 XSA → xparameters.h 基地址 → Xil_In32/Out32 的映射关系。",
             refs: [
               { name: "AMD UG1400（2023.1）：Creating a Platform Project from XSA", url: "https://docs.amd.com/r/2023.1-English/ug1400-vitis-embedded/Creating-a-Platform-Project-from-XSA", note: "Vitis 2023.1 平台创建与裸机应用构建" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
@@ -223,7 +226,8 @@ window.ROUTE = {
             done: "保留仿真波形与板上 ILA 波形的对照截图，能说明二者在握手次序上为何一致、在等待间隔上为何不同。",
             refs: [
               { name: "AMD UG908（2023.1）：Viewing Trigger and Capture Status", url: "https://docs.amd.com/r/2023.1-English/ug908-vivado-programming-debugging/Viewing-Trigger-and-Capture-Status", note: "System ILA 插入、触发条件设置与波形捕获" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
@@ -243,7 +247,8 @@ window.ROUTE = {
               { name: "AMD PG021：AXI DMA Direct Register Mode（Simple DMA）", url: "https://docs.amd.com/r/en-US/pg021_axi_dma/Direct-Register-Mode-Simple-DMA", note: "Simple DMA 寄存器编程顺序与 4 KiB 边界限制" },
               { name: "AMD PG085：AXI4-Stream Infrastructure IP Suite", url: "https://docs.amd.com/r/en-US/pg085-axi4stream-infrastructure/Overview-of-Features", note: "AXIS Data FIFO 与流式互联说明" },
               { name: "Arm IHI 0051：AMBA AXI4-Stream Specification", url: "https://developer.arm.com/documentation/ihi0051/latest", note: "TKEEP、TLAST 帧边界与反压规范" }
-            ]
+            ],
+            lab: "s2/04_axis_dma"
           }
         }
       ],
