@@ -1,10 +1,14 @@
-# 仿真产物
+# 仿真与构建产物
 sim
+sim_*
 wave.vcd
 vectors.hex
+build/
 sim_build/
 results.xml
 *.fst
 __pycache__/
 sim_pe
 wave_pe.vcd
+*.jou
+*.log

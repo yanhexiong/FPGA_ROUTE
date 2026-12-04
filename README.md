@@ -45,8 +45,11 @@ sudo apt install iverilog gtkwave build-essential   # 仿真器、波形查看�
 | `s1/03_mac/` | INT8 乘加单元 | 规格、接口、Python 参考模型与验收测试；实验者实现 MAC |
 | `s1/04_systolic_cocotb/` | 4×4 脉动阵列，以 cocotb 验证 | 背景知识（矩阵乘法、脉动阵列原理与输入错位、`generate` 语法、cocotb 简介）、规格、接口与 cocotb 测试；实验者实现 PE 与阵列 |
 | `s1/05_led_board/` | 第一个上板实验 | 流水灯 RTL 与 testbench（`make` 判题）；在 EdgeBoard FZ5D 上配置 PS、运行 Vitis 裸机程序、驱动 RUN 灯，并以 VIO 观察 PL 流水灯；选做：在 AXU4EVB-E 上对照，填写差异表 |
+| `s2/02_array_ooc/` | 参数化脉动阵列与 OOC | 将 S1 脉动阵列参数化（`parameter N`），多规模仿真（`make`）与 Vivado 非工程 OOC 资源/时序扫描（`make ooc`） |
+| `s2/03_axil_regs/` | 自定义 AXI4-Lite 从设备与 ILA | 32 位加法器寄存器外设 RTL、协议边界验收仿真、FZ5D 裸机 MMIO 验证及 System ILA 波形对照 |
+| `s2/04_axis_dma/` | AXI4-Stream 帧缓冲与 Simple DMA | 支持 `TKEEP`/`TLAST` 与任意深度的 `axis_frame_fifo`、多深度仿真及 FZ5D 4 KiB Simple DMA 回环 |
 
-S2 及以后各阶段的实验目录将在进入相应阶段时补充，以便根据实际进度调整。
+S2 第一个任务（FZ5D Vivado 模板工程构建）不提供代码骨架，请对照板级硬件资料自行构造或借助 AI 生成 Tcl 模板。S3 及以后各阶段的实验目录将在进入相应阶段时补充，以便根据实际进度调整。
 
 ## 通用实验流程
 
