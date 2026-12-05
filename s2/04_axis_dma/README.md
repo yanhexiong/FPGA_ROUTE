@@ -54,7 +54,9 @@ S2-03 走通了 CPU 通过 HPM0 读写少量控制寄存器的**控制面**。�
 
 ## 实验步骤
 
-### 第一步：实现 `axis_frame_fifo.v` 并通过仿真
+**建议先纯写 Verilog 跑完第一步仿真，再进入 Vivado 与 Vitis 做板级工程与测试：** 第一步完全不用打开 Vivado（也不用接板），只用编辑器和 `make` / `make wave`；第二步建 BD、导出 XSA 可继续用 Tcl 批处理（配合 `../../setup/vivado-env.sh`）或打开 Vivado GUI 连线；第三步在 Vitis（或 `xsct`）编 ELF 并上板验证。
+
+### 第一步：实现 `axis_frame_fifo.v` 并通过仿真（纯 Verilog，不开 Vivado）
 
 1. 按规格补全 `axis_frame_fifo.v`，注意复位期间 `s_axis_tready` 应拉低以及 `DEPTH = 1` 时的位宽边界。
 2. 运行 `make`，脚本将依次以 `DEPTH = 1, 7, 8` 编译并运行 `tb_axis.sv`，三组均须输出 `PASS AXIS depth=... beats=468 frames=72 partial=54 ...`。

@@ -48,7 +48,17 @@ AXI4-Lite 包含 5 个独立通道：写地址 `AW`、写数据 `W`、写响应 
 
 ## 实验步骤
 
-### 第一步：RTL 实现与仿真
+**建议按“先纯写 Verilog 仿真通过，再做板级构建与上板”的顺序推进，不要同时开着 Vivado 边改边试。** 各步是否需要打开 Vivado 图形界面见下表：
+
+| 阶段 | 完成内容 | 是否开 Vivado 图形界面 | 说明 |
+|---|---|---|---|
+| **第一步** | 写 `axil_adder_regs.v` 并通过仿真 | **不用**（也不用接板） | 只用编辑器 + 终端 `make`（Icarus Verilog）与 `make wave`（GTKWave）。未打印 `PASS` 前不要进入 Vivado |
+| **第二步** | 接入 PS 导出 XSA，跑通 `main.c` | **可用可不用**（无板也能先建工程与编 ELF） | 若已用 S2-01 的 Tcl 模板脚本化，可用 `../../setup/vivado-env.sh vivado -mode batch ...` 批处理出 XSA；习惯图形化连 Block Design 或检查 Address Editor 时可开 Vivado GUI。上板下载可用 Vitis GUI 或 `xsct` |
+| **第三步** | 插入 System ILA 板上抓波形 | **插 ILA 可不用；看波形建议开** | 往 BD 里插 `system_ila` 可继续走脚本或 GUI；但配置触发条件并实时看 ILA 波形，在 Vivado Hardware Manager 图形界面里最直观 |
+
+> **省时间提示：** 如果确定最终都要做第三步抓波形，也可以在第二步建 Block Design 时顺手把 `S_AXI` 的 Debug / `system_ila` 一起加上，避免综合布线跑两遍。
+
+### 第一步：RTL 实现与仿真（纯 Verilog，不开 Vivado）
 
 1. 阅读 `axil_adder_regs.v` 注释与上文的「寄存器规格」，补全写通道、读通道与 6 个寄存器逻辑。
 2. 运行 `make`，确认仿真通过并打印 `PASS AXI4-Lite AW-first W-first same-cycle WSTRB stalls reset; ...`。
