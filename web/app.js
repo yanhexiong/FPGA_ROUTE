@@ -25,8 +25,13 @@
     const t = s.tasks[i];
     return t && t.id ? `${s.id}-${t.id}` : `${s.id}-${i}`;
   };
-  const code = (s) => (s.branch ? "支线" : `S${STAGES.indexOf(s)}`);
-  const stageLabel = (s) => (s.branch ? "可选支线" : `阶段 ${STAGES.indexOf(s)}`);
+  const code = (s) => (s.branch ? "CU" : `S${STAGES.indexOf(s)}`);
+  const stageLabel = (s) => (s.branch ? "CU · 可选支线" : `S${STAGES.indexOf(s)} · 阶段 ${STAGES.indexOf(s)}`);
+  const taskCode = (s, i) => {
+    const t = s.tasks[i];
+    return t && t.code ? t.code : `${code(s)}-${String(i + 1).padStart(2, "0")}`;
+  };
+  const taskLab = (t) => (t && t.how && t.how.lab) || (t && t.lab) || "";
   const layerText = (s) => s.layers.join(" ");
   const isDone = (s) => { const p = progress(s); return p.done === p.total; };
   // 当前阶段：第一个还没勾完的主线阶段
@@ -268,11 +273,11 @@
   }
 
   function envChip(s, t) {
-    if (t.gpu) return `<span class="chip gpu">需 GPU</span>`;
-    if (t.board) return `<span class="chip board">需板</span>`;
+    if (t.gpu) return `<span class="chip gpu" title="需要在 NVIDIA GPU 上运行">需 GPU</span>`;
+    if (t.board) return `<span class="chip board" title="需要在 EdgeBoard FZ5D 开发板上运行验证">需上板</span>`;
     if (t.kind === "read") return `<span class="chip read">阅读</span>`;
     if (t.kind === "analysis") return `<span class="chip analysis">建模/分析</span>`;
-    return `<span class="chip sim">${s.branch ? "只需电脑" : "仿真"}</span>`;
+    return `<span class="chip sim">${s.branch ? "只需电脑" : "仅电脑仿真"}</span>`;
   }
 
   const readKey = (s, i) => `${s.id}-r${i}`;
@@ -385,8 +390,9 @@
   function howBlock(t) {
     const h = t.how;
     if (!h) return "";
-    const lab = h.lab
-      ? `<p class="how-lab">配套目录：<a href="${esc(R.repo)}/tree/main/${esc(h.lab)}" target="_blank" rel="noopener"><code>${esc(h.lab)}</code></a>（仓库 main 分支，<code>git clone ${esc(R.repo)}.git</code> 即可拿到），详细说明见目录里的 README</p>`
+    const labPath = taskLab(t);
+    const lab = labPath
+      ? `<p class="how-lab">工作区目录：<a href="${esc(R.repo)}/tree/main/${esc(labPath)}" target="_blank" rel="noopener"><code>${esc(labPath)}</code></a>（仓库 main 分支，<code>git clone ${esc(R.repo)}.git</code> 即可拿到），详细说明见目录里的 README</p>`
       : "";
     const refs = h.refs && h.refs.length
       ? `<div class="how-refs"><b>参考资料</b><ul>${h.refs.map((r) => `<li>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}${r.note ? `<span class="res-note">${esc(r.note)}</span>` : ""}</li>`).join("")}</ul></div>`
@@ -406,12 +412,25 @@
     main.innerHTML = ALL.map((s) => {
       const tasks = s.tasks.map((t, i) => {
         const k = taskKey(s, i);
-        return `<li><label>
-          <input type="checkbox" data-task="${k}" ${state.checks[k] ? "checked" : ""}>
-          <span>${esc(t.t)}</span>
-          <span class="chips">${t.opt ? `<span class="chip opt">选做</span>` : ""}${t.frag ? `<span class="chip frag">1 小时可做</span>` : ""}${envChip(s, t)}</span>
-        </label>${howBlock(t)}</li>`;
+        const tc = taskCode(s, i);
+        const labPath = taskLab(t);
+        const labLink = labPath
+          ? `<a class="chip lab-chip" href="${esc(R.repo)}/tree/main/${esc(labPath)}" target="_blank" rel="noopener" title="打开代码库工作区目录 ${esc(labPath)}"><code>${esc(labPath)}</code></a>`
+          : "";
+        return `<li id="${esc(tc.toLowerCase())}"${t.board ? ` class="is-board"` : ""}><div class="task-row">
+          <label>
+            <input type="checkbox" data-task="${k}" ${state.checks[k] ? "checked" : ""}>
+            <span class="task-text"><code class="task-code">${esc(tc)}</code>${esc(t.t)}</span>
+          </label>
+          <span class="chips">${envChip(s, t)}${labLink}${t.opt ? `<span class="chip opt">选做</span>` : ""}${t.frag ? `<span class="chip frag">1 小时可做</span>` : ""}</span>
+        </div>${howBlock(t)}</li>`;
       }).join("");
+      const boardTotal = s.tasks.filter((t) => t.board).length;
+      const tasksSummary = s.branch
+        ? `共 ${s.tasks.length} 题 · ${s.tasks.filter((t) => t.gpu).length} 题需 GPU`
+        : boardTotal
+          ? `共 ${s.tasks.length} 题 · ${boardTotal} 题需上板`
+          : `共 ${s.tasks.length} 题 · 全部仅需电脑`;
       const hasHow = s.tasks.some((t) => !!t.how);
       const res = s.resources.map((r) =>
         `<li>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>` : esc(r.name)}${r.zh ? `<span class="zh-tag">中文</span>` : ""}${r.note ? `<span class="res-note">${esc(r.note)}</span>` : ""}</li>`
@@ -431,9 +450,7 @@
       const bmIcon = `<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h9a1 1 0 0 1 1 1v12l-5.5-3.3-5.5 3.3v-12a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
       return `<section class="stage ${s.domain}${done ? " done" : ""}${current ? " current" : ""}" id="${s.id}" aria-labelledby="${s.id}-h">
         <div class="stage-head">
-          ${s.branch
-            ? `<span class="stage-n">${stageLabel(s)}</span><h2 id="${s.id}-h">${esc(s.title)}</h2>`
-            : `<h2 id="${s.id}-h"><span class="stage-n">${stageLabel(s)}<span class="sep">：</span></span>${esc(s.title)}</h2>`}
+          <h2 id="${s.id}-h"><span class="stage-n">${stageLabel(s)}<span class="sep">：</span></span>${esc(s.branch ? s.title.replace(/^可选支线：/, "") : s.title)}</h2>
           <button type="button" class="bm-btn" data-bm="${s.id}" aria-label="将${stageLabel(s)}加入书签" aria-pressed="false" title="加入书签">${bmIcon}</button>
         </div>
         <div class="stage-meta">
@@ -452,7 +469,10 @@
         <ul class="concepts">${s.concepts.map((c) => `<li>${concept(c)}</li>`).join("")}</ul>
 
         <div class="tasks-head">
-          <p class="h4" id="${s.id}-tasks">动手任务</p>
+          <div class="tasks-head-left">
+            <p class="h4" id="${s.id}-tasks">动手任务</p>
+            <span class="tasks-summary${boardTotal ? " has-board" : ""}">${tasksSummary}</span>
+          </div>
           ${hasHow ? `<button type="button" class="how-toggle-all" data-how-toggle="${s.id}">展开全部「怎么做」</button>` : ""}
         </div>
         <ul class="tasks">${tasks}</ul>
@@ -667,7 +687,7 @@
     const coverText = { full: "覆盖", part: "部分覆盖", none: "不涉及" };
     $("#stack-list").innerHTML = R.stack.map((l) => {
       const hits = ALL.filter((s) => s.layers.includes(l.key));
-      const links = hits.map((s) => `<a href="#${s.id}" class="stack-stage${s.layers[0] === l.key ? " main" : ""}">${s.branch ? "" : code(s) + " "}${esc(s.short)}</a>`).join("");
+      const links = hits.map((s) => `<a href="#${s.id}" class="stack-stage${s.layers[0] === l.key ? " main" : ""}">${code(s)} ${esc(s.short)}</a>`).join("");
       return `<li class="stack-row ${l.cover}">
         <div class="stack-name"><p class="h3">${esc(l.name)}</p><span class="stack-cover">${coverText[l.cover]}</span></div>
         <div class="stack-body">

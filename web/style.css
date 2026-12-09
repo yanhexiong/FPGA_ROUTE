@@ -551,12 +551,41 @@ body.toc-collapsed .toc-fab { display: inline-flex; }
 .concepts li::marker { color: var(--ink-2); }
 .concepts b { font-weight: 700; }
 
-.tasks { list-style: none; margin: 0; padding: 0; max-width: 46em; }
-.tasks li { border-bottom: 1px solid var(--line); }
+.tasks { list-style: none; margin: 0; padding: 0; max-width: 48em; }
+.tasks li { border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
 .tasks li:first-child { border-top: 1px solid var(--line); }
-.tasks label { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: start; padding: 10px 0; cursor: pointer; }
+.tasks li.is-board {
+  background: color-mix(in srgb, var(--board) 4%, transparent);
+}
+.tasks-head-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.tasks-summary { font-size: 0.8125rem; color: var(--ink-2); }
+.tasks-summary.has-board { color: var(--board); font-weight: 500; }
+.task-row { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: start; padding: 10px 0; }
+.tasks label { display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start; cursor: pointer; }
 .tasks input { width: 17px; height: 17px; margin: 5px 0 0; accent-color: var(--net); cursor: pointer; }
-.tasks input:checked + span { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--line); }
+.tasks input:checked + .task-text { color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--line); }
+.task-code {
+  display: inline-block;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 1px 6px;
+  margin-right: 7px;
+  border-radius: 3px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  color: var(--sim);
+  vertical-align: 1px;
+  text-decoration: none;
+}
+.stage.board .task-code { color: var(--board); }
+.tasks li.is-board .task-code {
+  color: var(--board);
+  border-color: color-mix(in srgb, var(--board) 45%, var(--line));
+  background: color-mix(in srgb, var(--board) 10%, var(--paper));
+}
+.stage.branch .task-code { color: var(--ink-2); }
 .chip {
   font-size: 0.75rem;
   line-height: 1;
@@ -567,12 +596,41 @@ body.toc-collapsed .toc-fab { display: inline-flex; }
   border: 1px solid currentColor;
 }
 .chip.sim { color: var(--sim); }
-.chip.board { color: var(--board); }
+.chip.board {
+  color: var(--paper);
+  background: var(--board);
+  border-color: var(--board);
+  font-weight: 600;
+}
 .chip.read { color: #6E4F8C; }
 .chip.analysis { color: #8A5A1B; }
 .chip.gpu { color: var(--ink-2); }
 .chip.frag { color: var(--net); border-style: dashed; }
 .chip.opt { color: var(--ink-2); border-style: dotted; }
+.chip.lab-chip {
+  color: var(--ink);
+  background: var(--paper-2);
+  border-color: var(--line);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+}
+.chip.lab-chip code {
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.74rem;
+  background: none;
+  padding: 0;
+}
+.chip.lab-chip:hover {
+  color: var(--sim);
+  border-color: var(--sim);
+  background: var(--paper);
+}
+.stage.board .chip.lab-chip:hover {
+  color: var(--board);
+  border-color: var(--board);
+}
 .chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .chip.read { color: #BFA6DC; }
@@ -1071,8 +1129,8 @@ table.boards { border-collapse: collapse; width: 100%; min-width: 760px; font-si
   .hero { padding-top: 40px; }
   .stage { padding-left: 16px; margin-bottom: 56px; }
   .stage-lower { grid-template-columns: 1fr; }
-  .tasks label { grid-template-columns: 22px 1fr; }
-  .tasks .chips { grid-column: 2; justify-self: start; justify-content: flex-start; }
+  .task-row { grid-template-columns: 1fr; gap: 6px; }
+  .tasks .chips { padding-left: 34px; justify-content: flex-start; }
   .tasks .chip { margin-top: 0; }
 }
 
@@ -1198,9 +1256,12 @@ table.boards { border-collapse: collapse; width: 100%; min-width: 760px; font-si
   .stage .h4 { font-size: 10pt; margin: 10px 0 4px; }
   .concepts, .tasks, .deliverable { max-width: none; }
   .concepts li { margin-bottom: 1px; }
-  .tasks label { padding: 3px 0; gap: 8px; }
+  .task-row { padding: 3px 0; gap: 4px 8px; }
+  .tasks label { gap: 8px; }
   .tasks input { width: 12px; height: 12px; margin-top: 3px; }
+  .task-code { font-size: 7pt; padding: 0 4px; margin-right: 5px; }
   .chip { font-size: 7pt; padding: 3px 5px; margin-top: 1px; }
+  .chip.lab-chip code { font-size: 6.8pt; }
   .deliverable { margin-top: 10px; padding: 6px 12px; }
   .stage-lower { grid-template-columns: 1.2fr 1fr 1fr; gap: 0 22px; }
   .stage-lower li { margin-bottom: 3px; }

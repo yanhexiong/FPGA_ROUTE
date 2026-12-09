@@ -25,10 +25,10 @@ window.ROUTE = {
         "建议组合：A 做性能基线、理解完整系统；B 用来学习和快速验证；C 是最终要掌握的能力。"
       ],
       tasks: [
-        { t: "读 Sze 等《Efficient Processing of Deep Neural Networks》第 1–2 章，或看作者公开的教程幻灯片前两份（Overview、Popular DNNs）", frag: true, board: false, kind: "read" },
-        { t: "浏览 Vitis AI、FINN、hls4ml 的文档首页和示例，每个用三句话写下它适合做什么", frag: true, board: false, kind: "read" },
-        { t: "问一下量化同学的进度和打算用的格式。路线不等他，前期按最常见的 INT8 自己量化", frag: true, board: false, kind: "read" },
-        { t: "和导师确认目标档位（会用工具链部署 / 自研加速器到 CNN / 一直做到 LLM），并确认实验室 EdgeBoard FZ5D 的借用与上板方式", frag: true, board: false, kind: "read" }
+        { code: "S0-01", t: "读 Sze 等《Efficient Processing of Deep Neural Networks》第 1–2 章，或看作者公开的教程幻灯片前两份（Overview、Popular DNNs）", frag: true, board: false, kind: "read" },
+        { code: "S0-02", t: "浏览 Vitis AI、FINN、hls4ml 的文档首页和示例，每个用三句话写下它适合做什么", frag: true, board: false, kind: "read" },
+        { code: "S0-03", t: "问一下量化同学的进度和打算用的格式。路线不等他，前期按最常见的 INT8 自己量化", frag: true, board: false, kind: "read" },
+        { code: "S0-04", t: "和导师确认目标档位（会用工具链部署 / 自研加速器到 CNN / 一直做到 LLM），并确认实验室 EdgeBoard FZ5D 的借用与上板方式", frag: true, board: false, kind: "read" }
       ],
       deliverable: "一页纸：三条路线的对比，加上你打算采用的组合。",
       aiSave: 0,
@@ -70,12 +70,12 @@ window.ROUTE = {
         "握手协议：valid/ready，后面 AXI-Stream 的基础。"
       ],
       tasks: [
-        { t: "刷 HDLBits 到 Sequential Logic 章节结束（约 120 题）", frag: true, board: false, how: { why: "网页上做题、自动判对错，不用装任何软件，用来熟悉 Verilog 语法和组合、时序电路的基本写法。", steps: ["在 hdlbits.01xz.net 注册，按左侧目录从 Getting Started 一直做到 Circuits → Sequential Logic 结束：锁存器与触发器、计数器、移位寄存器、状态机。", "每题先自己写，提交后看 Simulation 里的波形对比，不对就找第一处 mismatch 的时刻。", "卡住超过 20 分钟再看讨论区或问 AI。问它“我哪里错了”，不要直接要答案。", "把踩过的坑记进本阶段笔记：阻塞和非阻塞赋值、always @(*) 漏写分支生成锁存器、状态机的写法。"], done: "Sequential Logic 下的题目基本全部打勾，状态机的几道大题可以先留着。" } },
-        { t: "装好仿真工具（Icarus Verilog + GTKWave），跑通第一个 testbench：读懂配套目录 s1/01_first_tb 里现成的计数器测试，再自己加一项检查", frag: true, board: false, how: { why: "硬件出了错很难在板上查原因，每个电路都要先在电脑上仿真。testbench 就是硬件的测试代码，相当于 pytest：产生时钟、给输入、和参考答案比对、导出波形。配套目录里给了一个完整的示例，你读懂它，再自己加一项检查。", steps: ["安装：sudo apt install iverilog gtkwave，运行 iverilog -V 能看到版本号。", "进入配套目录运行 make，终端打印 PASS。", "运行 make wave，在 GTKWave 里把 clk、rst、q 加进波形窗口，找到复位结束、15 回到 0、使能关闭这三个时刻。", "故意把计数器的 +1 改成 +2，看 testbench 怎么报错，再改回来。", "自己加一项检查：计数到一半时复位一拍，确认 q 回到 0，参考答案 golden 也跟着清零。", "运行 make check 检验这项检查。make check 会自动把被测电路依次换成 3 个版本，用你的同一份 testbench 各跑一遍：正确的计数器应当 PASS，两个变异体（M1 复位优先级低于使能、M2 复位只生效一次）应当 FAIL。"], done: "make 打印 PASS；能说清 testbench 里六段代码各做什么；make check 的 3 项全部通过。", lab: "s1/01_first_tb" } },
-        { t: "实现带 valid/ready 握手的同步 FIFO，并完成仿真验证", frag: true, board: false, how: { why: "在数据结构中，先进先出缓冲器（FIFO）即队列；硬件 FIFO 由存储阵列与读、写两个指针构成，读写可在同一时钟上升沿同时发生，空满时通过 valid/ready 施加反压（backpressure）。FIFO 是 AI 加速器中最常用的基础模块，S2 的 AXI4-Stream Data FIFO、S3 的 hls::stream 以及 S5 中 DMA 与计算单元之间的缓冲均以此为基础。", steps: ["阅读配套目录 README 的「背景知识」：FIFO 的硬件实现、valid/ready 握手协议、空满判定与读出时序模式。", "完成 README 中的「逐周期时序分析练习」，核对周期 6（FIFO 已满且下游读出时上游仍不能写入）。", "画出电路结构图，从计数器法与扩展指针法中选定一种空满判定方法。", "实现 sync_fifo.v（接口已定，不得修改 tb_sync_fifo.v）。", "运行 make。若未通过，从第一条 FAIL 所示时刻开始分析波形。", "通过后回答 README 中的「思考题」，再对照阅读 ZipCPU 的 FIFO 教程。"], done: "「逐周期时序分析练习」全部正确；make 输出 PASS（含 3000 周期随机读写）；能画出结构图并回答思考题。", refs: [{ name: "ZipCPU：Building a basic FIFO", url: "https://zipcpu.com/blog/2017/07/29/fifo.html", note: "同步 FIFO 的逐步实现与常见错误，建议完成后对照阅读" }, { name: "Arm：AMBA AXI4-Stream Protocol Specification（IHI 0051）", url: "https://developer.arm.com/documentation/ihi0051/latest", note: "valid/ready 握手规则原文" }, { name: "Cummings：Simulation and Synthesis Techniques for Asynchronous FIFO Design（SNUG 2002）", url: "http://www.sunburst-design.com/papers/CummingsSNUG2002SJ_FIFO1.pdf", note: "扩展指针法出处；跨时钟域异步 FIFO 部分留待 S2 阅读" }, { name: "AMD：FIFO Generator Product Guide（PG057）", url: "https://docs.amd.com/r/en-US/pg057-fifo-generator", note: "Vivado FIFO IP 的标准模式与首字直通模式时序图" }], lab: "s1/02_fifo" } },
-        { t: "实现 INT8 乘加单元（32 位累加器），以 Python 生成的随机数据验证", frag: true, board: false, how: { why: "神经网络的卷积、全连接与注意力归根结底都是乘加 acc += a × b。Verilog 默认将信号视为无符号数，须以 signed 显式声明，且表达式中只要有一个操作数无符号，整个表达式就会按无符号计算。本任务同时引入贯穿后续实验的方法：Python 算 golden，硬件仿真逐周期比对。", steps: ["阅读配套目录 README 的「背景知识」：补码、符号扩展、Verilog 有符号运算四条规则。", "阅读「题目」的端口表与五级优先级更新规则，核对「示例时序」每一行。", "按代码框架实现 mac.v：时序逻辑写在 always @(posedge clk) 中，一律使用非阻塞赋值，中间乘积变量声明为 signed。", "运行 make（先由 Python 生成 2000 周期测试向量再仿真比对）。", "通过后故意删掉中间变量的 signed 声明观察符号错误表现，再恢复。"], done: "make 输出 PASS；能回答 8 位补码乘积为何 16 位即可表示、32 位累加器能否容纳 ResNet 单层累加。", refs: [{ name: "HDLBits：Vector concatenation / Replication", url: "https://hdlbits.01xz.net/wiki/Vector3", note: "拼接与复制运算符；对有符号数拼接会使其变为无符号数" }, { name: "Harris & Harris《数字设计和计算机体系结构》第 1.4、5.2 节", note: "补码与算术电路" }], lab: "s1/03_mac" } },
-        { t: "安装 Vivado 2023.1，完成第一个上板实验：在 EdgeBoard FZ5D 上建立 PS 最小系统并运行 Vitis 裸机程序（串口输出、驱动 MIO43 RUN 灯），再把流水灯下载到 PL 经 VIO 观察", board: true, how: { why: "Zynq UltraScale+ MPSoC 在同一芯片内集成处理系统（PS）与可编程逻辑（PL）。即便 PL 为空，PS 仍须在 Vivado 中完成 DDR 参数与 MIO 引脚配置并导出硬件描述文件（XSA）。FZ5D 的 PL 侧没有用户 LED 与按键，唯一可由程序控制的指示灯是 PS 侧接在 MIO43 上的 RUN 灯（D46），因此先用 xgpiops 点亮 RUN 灯，再把 PL 流水灯接入芯片内部的 VIO 调试核观察（信号不出外部引脚，无需 .xdc）。", steps: ["按配套仓库 setup/vivado.md 安装 Vivado 2023.1（产品必须勾选 Vitis Unified Software Platform，仅选 Vivado 会缺少 Vitis IDE）；器件只保留 Zynq UltraScale+ MPSoC。", "运行 setup/vivado_check.tcl，确认 Vivado 版本、XCZU5EV 器件库与许可正常，输出 CHECK PASSED。", "阅读 s1/05_led_board README 的「背景知识」：PS/PL 分工、XSA 与 .xdc、从 RTL 到比特流、VIO 原理、两级同步器与 xgpiops 五步流程。", "仿真：实现 led_flow.v（$clog2(DIV) 计数器、独热码循环左移、pause 两级同步），运行 make 输出 PASS。", "依据 FZ5D 硬件资料与 MYIR 手册第 3.1 节，在 Vivado 2023.1 中为 xczu5ev-sfvc784-1-i 建工程并配置 PS：I/O 电压、UART0（MIO26..27）、GPIO 0/1 MIO、pl_clk0 与 8 GB DDR4；生成比特流并导出 XSA。", "将 SW1 拨至 JTAG 模式（全 ON），连接 J1（JTAG）与 J13（串口），在 Vitis 中运行 hello_world，串口（115200 8N1）输出 Hello World。", "补全 ps_led.c 中三处 TODO，驱动 RUN 灯（MIO43，对应双色灯 D46，勿看旁边常亮的 D3）以 1 Hz 闪烁并每 0.5 s 打印计数。", "将 led_flow 与 VIO 加入 Block Design（DIV 设为 100000000），重新生成比特流并导出 XSA；在 Vitis 中勾选 Program FPGA 启动程序（使 pl_clk0 起振），在 Hardware Manager 中加载 .ltx 经 VIO 观察并控制流水灯。"], done: "vivado_check.tcl 输出 CHECK PASSED；make 输出 PASS；FZ5D 串口输出正常、D46 闪烁、VIO 控制 led 正常且 WNS 为正；能说清 PS/PL 分工、XSA 内容及 FZ5D 流水灯为何不需要 .xdc。", refs: [{ name: "Vivado 安装指南（setup/vivado.md）", url: "https://github.com/yanhexiong/FPGA_ROUTE/blob/main/setup/vivado.md", note: "Windows / Ubuntu 安装步骤、JTAG 驱动与验证" }, { name: "AMD UG1085：Zynq UltraScale+ TRM", url: "https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm", note: "PS 结构、MIO/EMIO 分组与启动模式" }, { name: "AMD PG159：VIO LogiCORE IP Product Guide", url: "https://docs.amd.com/r/en-US/pg159-vio", note: "VIO 探针配置与刷新周期" }], lab: "s1/05_led_board" } },
-        { t: "进阶：实现 4×4 脉动阵列矩阵乘，并以 cocotb（以 Python 编写 testbench）验证", board: false, how: { why: "脉动阵列让每个数据只在阵列边界读取一次，随后每周期经寄存器传递给相邻单元：边界带宽仅需 2N，阵列内部却能每周期完成 N² 次乘加，且局部互连让主频不随规模大幅塌陷。本任务实现 4×4 输出驻留脉动阵列，并引入 cocotb 直接以 NumPy 的 A @ B 作为参考模型。", steps: ["阅读配套目录 README 的「背景知识」：脉动阵列原理、输入错位（skew）、2×2 数值推演、generate/二维连线语法与 cocotb 简介。", "手算验证 A 为 4×4 单位矩阵时前 3 个周期 PE(0,0)、PE(0,1)、PE(1,1) 的输入。", "实现 pe.v，对照示例时序核对复位与清零优先级。", "实现 systolic4x4.v：用二维 wire 数组连接 16 个通过两层 genvar 例化的 PE。", "安装 cocotb 与 NumPy，运行 make（覆盖单位矩阵、20 组随机矩阵、连续两次矩阵乘、clear 优先级）。", "未通过时先看 AssertionError，再以 make WAVES=1 打开波形检查 a_h、b_v 是否每周期向右、向下移动一格。", "阅读 test_systolic.py 中的 matmul 函数，理解错位输入生成方式并回答思考题。"], done: "make 输出 TESTS=4 PASS=4 FAIL=0；能画出 4×4 数据流图，并推导出 N×N 阵列完成一次矩阵乘法的周期数（3N−2 拍）与 MAC 利用率。", lab: "s1/04_systolic_cocotb" } }
+        { code: "S1-00", t: "刷 HDLBits 到 Sequential Logic 章节结束（约 120 题）", frag: true, board: false, how: { why: "网页上做题、自动判对错，不用装任何软件，用来熟悉 Verilog 语法和组合、时序电路的基本写法。", steps: ["在 hdlbits.01xz.net 注册，按左侧目录从 Getting Started 一直做到 Circuits → Sequential Logic 结束：锁存器与触发器、计数器、移位寄存器、状态机。", "每题先自己写，提交后看 Simulation 里的波形对比，不对就找第一处 mismatch 的时刻。", "卡住超过 20 分钟再看讨论区或问 AI。问它“我哪里错了”，不要直接要答案。", "把踩过的坑记进本阶段笔记：阻塞和非阻塞赋值、always @(*) 漏写分支生成锁存器、状态机的写法。"], done: "Sequential Logic 下的题目基本全部打勾，状态机的几道大题可以先留着。" } },
+        { code: "S1-01", t: "装好仿真工具（Icarus Verilog + GTKWave），跑通第一个 testbench：读懂配套目录 s1/01_first_tb 里现成的计数器测试，再自己加一项检查", frag: true, board: false, how: { why: "硬件出了错很难在板上查原因，每个电路都要先在电脑上仿真。testbench 就是硬件的测试代码，相当于 pytest：产生时钟、给输入、和参考答案比对、导出波形。配套目录里给了一个完整的示例，你读懂它，再自己加一项检查。", steps: ["安装：sudo apt install iverilog gtkwave，运行 iverilog -V 能看到版本号。", "进入配套目录运行 make，终端打印 PASS。", "运行 make wave，在 GTKWave 里把 clk、rst、q 加进波形窗口，找到复位结束、15 回到 0、使能关闭这三个时刻。", "故意把计数器的 +1 改成 +2，看 testbench 怎么报错，再改回来。", "自己加一项检查：计数到一半时复位一拍，确认 q 回到 0，参考答案 golden 也跟着清零。", "运行 make check 检验这项检查。make check 会自动把被测电路依次换成 3 个版本，用你的同一份 testbench 各跑一遍：正确的计数器应当 PASS，两个变异体（M1 复位优先级低于使能、M2 复位只生效一次）应当 FAIL。"], done: "make 打印 PASS；能说清 testbench 里六段代码各做什么；make check 的 3 项全部通过。", lab: "s1/01_first_tb" } },
+        { code: "S1-02", t: "实现带 valid/ready 握手的同步 FIFO，并完成仿真验证", frag: true, board: false, how: { why: "在数据结构中，先进先出缓冲器（FIFO）即队列；硬件 FIFO 由存储阵列与读、写两个指针构成，读写可在同一时钟上升沿同时发生，空满时通过 valid/ready 施加反压（backpressure）。FIFO 是 AI 加速器中最常用的基础模块，S2 的 AXI4-Stream Data FIFO、S3 的 hls::stream 以及 S5 中 DMA 与计算单元之间的缓冲均以此为基础。", steps: ["阅读配套目录 README 的「背景知识」：FIFO 的硬件实现、valid/ready 握手协议、空满判定与读出时序模式。", "完成 README 中的「逐周期时序分析练习」，核对周期 6（FIFO 已满且下游读出时上游仍不能写入）。", "画出电路结构图，从计数器法与扩展指针法中选定一种空满判定方法。", "实现 sync_fifo.v（接口已定，不得修改 tb_sync_fifo.v）。", "运行 make。若未通过，从第一条 FAIL 所示时刻开始分析波形。", "通过后回答 README 中的「思考题」，再对照阅读 ZipCPU 的 FIFO 教程。"], done: "「逐周期时序分析练习」全部正确；make 输出 PASS（含 3000 周期随机读写）；能画出结构图并回答思考题。", refs: [{ name: "ZipCPU：Building a basic FIFO", url: "https://zipcpu.com/blog/2017/07/29/fifo.html", note: "同步 FIFO 的逐步实现与常见错误，建议完成后对照阅读" }, { name: "Arm：AMBA AXI4-Stream Protocol Specification（IHI 0051）", url: "https://developer.arm.com/documentation/ihi0051/latest", note: "valid/ready 握手规则原文" }, { name: "Cummings：Simulation and Synthesis Techniques for Asynchronous FIFO Design（SNUG 2002）", url: "http://www.sunburst-design.com/papers/CummingsSNUG2002SJ_FIFO1.pdf", note: "扩展指针法出处；跨时钟域异步 FIFO 部分留待 S2 阅读" }, { name: "AMD：FIFO Generator Product Guide（PG057）", url: "https://docs.amd.com/r/en-US/pg057-fifo-generator", note: "Vivado FIFO IP 的标准模式与首字直通模式时序图" }], lab: "s1/02_fifo" } },
+        { code: "S1-03", t: "实现 INT8 乘加单元（32 位累加器），以 Python 生成的随机数据验证", frag: true, board: false, how: { why: "神经网络的卷积、全连接与注意力归根结底都是乘加 acc += a × b。Verilog 默认将信号视为无符号数，须以 signed 显式声明，且表达式中只要有一个操作数无符号，整个表达式就会按无符号计算。本任务同时引入贯穿后续实验的方法：Python 算 golden，硬件仿真逐周期比对。", steps: ["阅读配套目录 README 的「背景知识」：补码、符号扩展、Verilog 有符号运算四条规则。", "阅读「题目」的端口表与五级优先级更新规则，核对「示例时序」每一行。", "按代码框架实现 mac.v：时序逻辑写在 always @(posedge clk) 中，一律使用非阻塞赋值，中间乘积变量声明为 signed。", "运行 make（先由 Python 生成 2000 周期测试向量再仿真比对）。", "通过后故意删掉中间变量的 signed 声明观察符号错误表现，再恢复。"], done: "make 输出 PASS；能回答 8 位补码乘积为何 16 位即可表示、32 位累加器能否容纳 ResNet 单层累加。", refs: [{ name: "HDLBits：Vector concatenation / Replication", url: "https://hdlbits.01xz.net/wiki/Vector3", note: "拼接与复制运算符；对有符号数拼接会使其变为无符号数" }, { name: "Harris & Harris《数字设计和计算机体系结构》第 1.4、5.2 节", note: "补码与算术电路" }], lab: "s1/03_mac" } },
+        { code: "S1-05", t: "安装 Vivado 2023.1，完成第一个上板实验：在 EdgeBoard FZ5D 上建立 PS 最小系统并运行 Vitis 裸机程序（串口输出、驱动 MIO43 RUN 灯），再把流水灯下载到 PL 经 VIO 观察", board: true, how: { why: "Zynq UltraScale+ MPSoC 在同一芯片内集成处理系统（PS）与可编程逻辑（PL）。即便 PL 为空，PS 仍须在 Vivado 中完成 DDR 参数与 MIO 引脚配置并导出硬件描述文件（XSA）。FZ5D 的 PL 侧没有用户 LED 与按键，唯一可由程序控制的指示灯是 PS 侧接在 MIO43 上的 RUN 灯（D46），因此先用 xgpiops 点亮 RUN 灯，再把 PL 流水灯接入芯片内部的 VIO 调试核观察（信号不出外部引脚，无需 .xdc）。", steps: ["按配套仓库 setup/vivado.md 安装 Vivado 2023.1（产品必须勾选 Vitis Unified Software Platform，仅选 Vivado 会缺少 Vitis IDE）；器件只保留 Zynq UltraScale+ MPSoC。", "运行 setup/vivado_check.tcl，确认 Vivado 版本、XCZU5EV 器件库与许可正常，输出 CHECK PASSED。", "阅读 s1/05_led_board README 的「背景知识」：PS/PL 分工、XSA 与 .xdc、从 RTL 到比特流、VIO 原理、两级同步器与 xgpiops 五步流程。", "仿真：实现 led_flow.v（$clog2(DIV) 计数器、独热码循环左移、pause 两级同步），运行 make 输出 PASS。", "依据 FZ5D 硬件资料与 MYIR 手册第 3.1 节，在 Vivado 2023.1 中为 xczu5ev-sfvc784-1-i 建工程并配置 PS：I/O 电压、UART0（MIO26..27）、GPIO 0/1 MIO、pl_clk0 与 8 GB DDR4；生成比特流并导出 XSA。", "将 SW1 拨至 JTAG 模式（全 ON），连接 J1（JTAG）与 J13（串口），在 Vitis 中运行 hello_world，串口（115200 8N1）输出 Hello World。", "补全 ps_led.c 中三处 TODO，驱动 RUN 灯（MIO43，对应双色灯 D46，勿看旁边常亮的 D3）以 1 Hz 闪烁并每 0.5 s 打印计数。", "将 led_flow 与 VIO 加入 Block Design（DIV 设为 100000000），重新生成比特流并导出 XSA；在 Vitis 中勾选 Program FPGA 启动程序（使 pl_clk0 起振），在 Hardware Manager 中加载 .ltx 经 VIO 观察并控制流水灯。"], done: "vivado_check.tcl 输出 CHECK PASSED；make 输出 PASS；FZ5D 串口输出正常、D46 闪烁、VIO 控制 led 正常且 WNS 为正；能说清 PS/PL 分工、XSA 内容及 FZ5D 流水灯为何不需要 .xdc。", refs: [{ name: "Vivado 安装指南（setup/vivado.md）", url: "https://github.com/yanhexiong/FPGA_ROUTE/blob/main/setup/vivado.md", note: "Windows / Ubuntu 安装步骤、JTAG 驱动与验证" }, { name: "AMD UG1085：Zynq UltraScale+ TRM", url: "https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm", note: "PS 结构、MIO/EMIO 分组与启动模式" }, { name: "AMD PG159：VIO LogiCORE IP Product Guide", url: "https://docs.amd.com/r/en-US/pg159-vio", note: "VIO 探针配置与刷新周期" }], lab: "s1/05_led_board" } },
+        { code: "S1-04", t: "进阶：实现 4×4 脉动阵列矩阵乘，并以 cocotb（以 Python 编写 testbench）验证", board: false, how: { why: "脉动阵列让每个数据只在阵列边界读取一次，随后每周期经寄存器传递给相邻单元：边界带宽仅需 2N，阵列内部却能每周期完成 N² 次乘加，且局部互连让主频不随规模大幅塌陷。本任务实现 4×4 输出驻留脉动阵列，并引入 cocotb 直接以 NumPy 的 A @ B 作为参考模型。", steps: ["阅读配套目录 README 的「背景知识」：脉动阵列原理、输入错位（skew）、2×2 数值推演、generate/二维连线语法与 cocotb 简介。", "手算验证 A 为 4×4 单位矩阵时前 3 个周期 PE(0,0)、PE(0,1)、PE(1,1) 的输入。", "实现 pe.v，对照示例时序核对复位与清零优先级。", "实现 systolic4x4.v：用二维 wire 数组连接 16 个通过两层 genvar 例化的 PE。", "安装 cocotb 与 NumPy，运行 make（覆盖单位矩阵、20 组随机矩阵、连续两次矩阵乘、clear 优先级）。", "未通过时先看 AssertionError，再以 make WAVES=1 打开波形检查 a_h、b_v 是否每周期向右、向下移动一格。", "阅读 test_systolic.py 中的 matmul 函数，理解错位输入生成方式并回答思考题。"], done: "make 输出 TESTS=4 PASS=4 FAIL=0；能画出 4×4 数据流图，并推导出 N×N 阵列完成一次矩阵乘法的周期数（3N−2 拍）与 MAC 利用率。", lab: "s1/04_systolic_cocotb" } }
       ],
       deliverable: "4×4 脉动阵列 GEMM 的 RTL 和自动比对的 testbench，能对着波形讲清楚数据怎么流动；以及在 FZ5D 上跑通第一个 PS+PL 裸机实验。",
       aiSave: 5,
@@ -132,6 +132,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "platform",
+          code: "S2-01",
           t: "建立可复用的 FZ5D Vivado 2023.1 脚本模板（区分最小控制版与 Linux-ready 外设版），在空目录一键重建并导出含比特流的 XSA",
           board: false,
           how: {
@@ -147,11 +148,13 @@ window.ROUTE = {
               { name: "AMD UG994：Exporting a Block Design to a Tcl Script", url: "https://docs.amd.com/r/2023.1-English/ug994-vivado-ip-subsystems/Exporting-a-Block-Design-to-a-Tcl-Script-in-the-IDE", note: "区分脚本化工程模式与非工程模式" },
               { name: "AMD PG201：Zynq UltraScale+ MPSoC Processing System", url: "https://docs.amd.com/r/en-US/pg201-zynq-ultrascale-plus-processing-system", note: "PS 时钟、HPM/HP 接口与 DDR 参数说明" },
               { name: "FZ5D 参考模板（zynqmp-vivado-templates/fz5_template）", url: "https://github.com/yanhexiong/zynqmp-vivado-templates/tree/main/fz5_template", note: "可对照核对 FZ5D 的 PS 配置、地址段与裸机诊断代码" }
-            ]
+            ],
+            lab: "s2/01_platform"
           }
         },
         {
           id: "ooc",
+          code: "S2-02",
           t: "将 S1 脉动阵列参数化（parameter N），在 FZ5D（xczu5ev-sfvc784-1-i）上以非工程 OOC 模式扫描规模与频率，记录 DSP 触顶拐点与时序报告",
           frag: true,
           board: false,
@@ -167,67 +170,76 @@ window.ROUTE = {
             refs: [
               { name: "AMD UG906：Report Timing Summary", url: "https://docs.amd.com/r/2023.1-English/ug906-vivado-design-analysis/Report-Timing-Summary", note: "解读 WNS、WHS、逻辑级数与未约束端点" },
               { name: "AMD UG903：Vivado Using Constraints", url: "https://docs.amd.com/r/2023.1-English/ug903-vivado-using-constraints", note: "OOC 时钟约束与基本 XDC 写法" }
-            ]
+            ],
+            lab: "s2/02_array_ooc"
           }
         },
         {
           id: "axil-sim",
-          t: "定义寄存器规格并编写自定义 AXI4-Lite 从设备 RTL，使用协议检查 testbench 或 AXI VIP 验证五通道握手",
+          code: "S2-03a",
+          t: "实现 AXI4-Lite 32 位加法器寄存器外设（axil_adder_regs.v），并通过协议与功能仿真验证",
           board: false,
           how: {
-            why: "上板前先在仿真里验证总线协议是基本习惯。AXI4-Lite 从设备一旦存在握手漏洞导致总线无响应，上板后会直接挂死 ARM 总线访问，排查成本远高于仿真。",
+            why: "AXI4-Lite 是 Zynq 平台上 ARM 处理器（PS）读写自定义 PL 寄存器的标准控制总线。本实验实现一个带 6 个寄存器的 32 位加法器外设，使软件可通过写入操作数与控制位触发硬件计算并读回结果。由于总线握手缺陷或非法访问未返回响应在上板后会直接导致 ARM 总线挂死，必须先在仿真阶段完整验证五通道协议，再进入 Vivado 集成。",
             steps: [
-              "先写清寄存器地址表：至少包含只读 ID/VERSION（0x00）、CTRL（0x04）、OPERAND_A（0x08）、OPERAND_B（0x0C）、只读 RESULT = A + B（0x10）与 STATUS（0x14），明确复位值、读写权限及 WSTRB 字节写使能行为。",
-              "编写结构清晰的 AXI4-Lite 从设备 RTL（也可参考 Vivado 向导生成的框架，但需逐行检查 AW/W 独立缓冲及 B/R 反压逻辑）。",
-              "用 AXI VIP（Master 模式）或带协议检查的 SystemVerilog testbench 在 xsim / iverilog 中覆盖全部边界场景：AW 先于 W、W 先于 AW、AW 与 W 同拍、BREADY = 0 反压、RREADY = 0 反压、部分 WSTRB 字节写、非法地址访问与中途复位。",
-              "在波形里标出一次完整写事务（AW → W → B）和读事务（AR → R）的 valid/ready 握手时刻，对照 S1 同步 FIFO 理解反压机制。"
+              "阅读配套目录 README，掌握 5 个独立通道（写：AW/W/B，读：AR/R）的 valid/ready 握手规则、AW 与 W 到达顺序独立、B/R 反压保持、WSTRB 字节写选通、SLVERR（2'b10）响应及 AR 握手拍锁存读数据等要求。",
+              "对照硬件规格表核对 6 个 4 字节对齐寄存器：ID_VERSION（0x00，RO，0x465A0201）、CTRL（0x04，WO，wstrb[0] 门控启动计算或清除 done）、OPERAND_A/B（0x08/0x0C，RW，支持按字节更新）、RESULT（0x10，RO）与 STATUS（0x14，RO，bit[0] 为 done）；其余偏移或违权访问均须返回 SLVERR 且仍完成握手。",
+              "补全骨架文件 axil_adder_regs.v 中的写通道、读通道与寄存器逻辑（不得修改 tb_axil.sv 及预置的 X_INTERFACE 属性注释），确保复位期间（aresetn == 0）5 个握手输出全为 0。",
+              "运行 make 执行自动仿真测试，覆盖 AW 先于 W、W 先于 AW、同拍到达、BREADY/RREADY 反压、WSTRB 部分写、SLVERR 非法访问、读写并发及中途复位；通过后运行 make wave 核查握手与反压波形（进阶可在 Vivado 中挂接 AXI VIP Master 做补充校验）。"
             ],
-            done: "仿真用例全部 PASS 且无协议违例；能对照波形讲清 AW/W/B 与 AR/R 的依赖关系，以及 WSTRB 部分写如何生效。",
+            done: "make 仿真输出 PASS AXI4-Lite ... 且无协议违例；能对照 wave.vcd 波形说明 AW/W 顺序独立时的 bvalid 拉高时机、反压期间信号保持行为，以及 WSTRB 与 SLVERR 的处理方式。",
             refs: [
               { name: "Arm IHI 0022：AMBA AXI and ACE Protocol Specification", url: "https://developer.arm.com/documentation/ihi0022/latest", note: "AXI4-Lite 通道握手与依赖关系规范" },
               { name: "AMD PG267：AXI Verification IP（AXI VIP）", url: "https://docs.amd.com/r/en-US/pg267-axi-vip/IP-Facts", note: "在 Vivado 中用 AXI VIP 生成主端激励并检查协议" },
               { name: "AMD UG1037：Vivado Design Suite AXI Reference Guide", url: "https://docs.amd.com/v/u/en-US/ug1037-vivado-axi-reference-guide", note: "AXI 协议在 Vivado 中的实用说明" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
           id: "axil-board",
-          t: "将通过仿真的 AXI4-Lite IP 接入 FZ5D PS，导出 XSA，用 Vitis 裸机 C 程序读写寄存器并经串口核对",
+          code: "S2-03b",
+          t: "将 axil_adder_regs 接入 FZ5D PS 并导出 XSA，通过 Vitis 裸机 C 程序验证寄存器读写、单字节写入与加法功能",
           board: true,
           how: {
-            why: "这是 CPU 控制 PL 加速器的最小完整流程，后面 S3 的 HLS 加速器以及 S6–S9 的自研加速器都会沿用同样的 MMIO 方式启动和读取状态。",
+            why: "这一步将自定义硬件模块接入 ARM 处理器地址空间，走通“PS 通过内存映射寄存器（MMIO）配置参数、触发计算并读回结果”的完整链路。后续 S3 的 HLS 加速器与 S6–S9 的自研加速器都将沿用相同的控制面交互方式。",
             steps: [
-              "基于任务 1 的 FZ5D 模板，在 Block Design 中接入通过仿真的 AXI-Lite IP（经 SmartConnect 连至 M_AXI_HPM0_FPD），在 Address Editor 中记下基地址（一般为 0xA0000000，4 KB 空间）。",
-              "完成综合、实现与比特流生成，确认 WNS/WHS ≥ 0 后导出含比特流的 XSA。",
-              "在 Vitis 2023.1（或无界面 XSCT + AArch64 GCC 流程）中导入 XSA 创建 platform 与裸机应用，用 Xil_In32 / Xil_Out32 依次读 ID、写入多组 OPERAND_A/B、测试 WSTRB 部分写并读回 RESULT 校验，结果经 UART0 输出。",
-              "将 FZ5D 切至 JTAG 模式上电，下载比特流与 ELF，确认串口打印全部校验项 PASS。"
+              "打开 S2-01 建立的 FZ5D Vivado 2023.1 工程，将通过仿真的 axil_adder_regs.v 加入源文件，在 Block Design 中通过 Add Module 实例化（预置的 X_INTERFACE 属性会自动将端口聚合为标准 S_AXI 总线接口）。",
+              "将 aclk、aresetn 接入工程时钟与复位，将 S_AXI 经 SmartConnect 连接至 PS 的 M_AXI_HPM0_FPD，在 Address Editor 中确认基地址分配为 0xA0000000（4 KB 或 64 KB 空间均可）；若计划连续完成下一步，可在此处一并为 S_AXI 启用 Debug / 添加 system_ila。",
+              "运行综合、实现与比特流生成，确认时序满足 WNS ≥ 0 且 WHS ≥ 0 后导出包含 bitstream 的 XSA。",
+              "在 Vitis 2023.1（或 XSCT 命令行）中基于 XSA 创建 Platform 与裸机应用工程，补全配套 main.c 中的 3 处 TODO，依次验证读取 ID_VERSION、写入多组操作数触发加法（含 32 位无符号回绕）以及用 Xil_Out8 测试 WSTRB 单字节写入。",
+              "将 FZ5D 拨码开关 SW1 全部拨至 ON（JTAG 模式），连接 J1（JTAG）与 J13（UART，115200 8N1），下载比特流与 ELF 程序，确认串口输出 PASS FZ5D AXI4-Lite adder。"
             ],
-            done: "FZ5D 串口稳定打印正确的 ID 值与多组寄存器加法、部分写校验结果，理解 XSA → xparameters.h 基地址 → Xil_In32/Out32 的映射关系。",
+            done: "布线后 WNS ≥ 0 且 WHS ≥ 0；FZ5D 串口稳定打印 PASS FZ5D AXI4-Lite adder；能理清 Address Editor 基地址 → XSA → xparameters.h → Xil_In32/Xil_Out32/Xil_Out8 的映射链路。",
             refs: [
               { name: "AMD UG1400（2023.1）：Creating a Platform Project from XSA", url: "https://docs.amd.com/r/2023.1-English/ug1400-vitis-embedded/Creating-a-Platform-Project-from-XSA", note: "Vitis 2023.1 平台创建与裸机应用构建" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
           id: "ila",
-          t: "在 FZ5D 板上用 System ILA 捕获真实 AXI4-Lite 读写波形，并与仿真波形对照",
+          code: "S2-03c",
+          t: "在 FZ5D 板上用 System ILA 抓取真实 AXI4-Lite 读写波形，并与仿真波形对照",
           board: true,
           how: {
-            why: "串口打印只能反映最终结果，ILA（Integrated Logic Analyzer）则能直接观察芯片内部每一拍的总线信号，是板上排查协议和时序问题的常用手段。",
+            why: "串口输出只能反映最终软件结果，难以定位总线死锁或时序异常。System ILA 是集成在 PL 内部的片上逻辑分析仪，利用片内 BRAM 按真实时钟逐拍采样并通过 JTAG 回传；与 S1-05 仅用于低速交互的 VIO 不同，System ILA 可直接挂接整条 S_AXI 接口，自动按 AW/W/B/AR/R 五个通道解析板上真实事务波形。",
             steps: [
-              "在任务 4 的 Block Design 中对 IP 的 S_AXI 接口启用 Debug（或在脚本中例化 System ILA 挂接对应 AXI 接口），重新实现并生成配套的 .bit、.ltx 与 XSA。",
-              "确认下载到板上的 .bit 与 Hardware Manager 加载的 .ltx 来自同一次构建，避免探针定义错位。",
-              "保持 PS 已初始化（使 pl_clk0 起振），在 Hardware Manager 中将 ILA 触发条件设为写地址有效握手（如 AWVALID == 1 && AWREADY == 1），启动触发后再运行裸机程序发起写操作。",
-              "保存 ILA 实抓波形，与任务 3 的仿真波形对照，核对地址、数据、WSTRB 与 B/R 响应是否满足协议约束，同时留意板上真实总线与仿真中空闲等待拍（idle cycles）的区别。"
+              "若上一步尚未加入调试核，回到 Block Design 对 axil_adder_regs 的 S_AXI 接口启用 Debug（或在脚本中例化 system_ila 监控 S_AXI），重新编译生成配套的 .bit、.ltx 与 XSA。",
+              "确认下载到板上的 .bit 与 Hardware Manager 加载的 .ltx 来自同一次构建，避免探针定义不匹配；先下载比特流并运行一次程序，确保 PS 初始化完成且 pl_clk0 已起振。",
+              "在 Vivado Hardware Manager 中打开 ILA 界面，设置触发条件（例如 AWVALID == 1 && AWREADY == 1 或 WVALID == 1 && WREADY == 1），开启触发等待后再重新运行裸机程序发起总线访问。",
+              "保存捕获到的板上波形截图，与 S2-03a 的仿真波形对比，核查地址、数据、WSTRB 与 B/R 响应的握手次序，并观察 ARM 经 SmartConnect 访问时事务间的真实空闲等待周期（idle cycles）。"
             ],
-            done: "保留仿真波形与板上 ILA 波形的对照截图，能说明二者在握手次序上为何一致、在等待间隔上为何不同。",
+            done: "保留至少一张板上 System ILA 捕获的 AXI4-Lite 写或读握手波形图，能结合波形说明板上实测与仿真在握手次序上的一致性，以及在总线空闲等待周期上的差异。",
             refs: [
               { name: "AMD UG908（2023.1）：Viewing Trigger and Capture Status", url: "https://docs.amd.com/r/2023.1-English/ug908-vivado-programming-debugging/Viewing-Trigger-and-Capture-Status", note: "System ILA 插入、触发条件设置与波形捕获" }
-            ]
+            ],
+            lab: "s2/03_axil_regs"
           }
         },
         {
           id: "axis-dma",
+          code: "S2-04",
           t: "基于 S1 FIFO 扩展 AXI4-Stream 帧缓冲并通过仿真，再在 FZ5D 上搭建 4 KiB Simple AXI DMA 回环",
           board: true,
           how: {
@@ -243,7 +255,8 @@ window.ROUTE = {
               { name: "AMD PG021：AXI DMA Direct Register Mode（Simple DMA）", url: "https://docs.amd.com/r/en-US/pg021_axi_dma/Direct-Register-Mode-Simple-DMA", note: "Simple DMA 寄存器编程顺序与 4 KiB 边界限制" },
               { name: "AMD PG085：AXI4-Stream Infrastructure IP Suite", url: "https://docs.amd.com/r/en-US/pg085-axi4stream-infrastructure/Overview-of-Features", note: "AXIS Data FIFO 与流式互联说明" },
               { name: "Arm IHI 0051：AMBA AXI4-Stream Specification", url: "https://developer.arm.com/documentation/ihi0051/latest", note: "TKEEP、TLAST 帧边界与反压规范" }
-            ]
+            ],
+            lab: "s2/04_axis_dma"
           }
         }
       ],
@@ -263,7 +276,7 @@ window.ROUTE = {
         { name: "AMD PG021：AXI DMA Product Guide", url: "https://docs.amd.com/r/en-US/pg021_axi_dma/Direct-Register-Mode-Simple-DMA", note: "Simple DMA 编程与缓存维护参考" }
       ],
       pitfalls: [
-        "未做仿真就直接上板：存在反压或 AW/W 顺序缺陷的 AXI-Lite IP 接到 PS 上容易导致总线挂死。",
+        "未做仿真就直接上板：存在 AW/W 顺序、反压缺陷，或非法访问（SLVERR）未正常拉高 valid 完成握手的 AXI4-Lite 从设备接到 PS 后，会直接导致 ARM 总线访问挂死。",
         "直接把 1000/(T−WNS) 估算值或 OOC 频点当成整板频率：接入 PS 和 AXI 互联后的可达频率应以整板布线报告为准。",
         "Simple DMA 先启动 MM2S 再启动 S2MM，或遗漏 Cache 刷新/失效，导致传输超时或读到旧数据。",
         "Linux 宿主运行 Vivado 2023.1 若遇 realloc(): invalid pointer 崩溃，可在工具子进程单独设置 LD_PRELOAD 与 LC_ALL=C；若同进程导出 XSA 报 Unable to get BIT file，从 routed DCP 新开 Vivado 进程导出即可。"
@@ -303,6 +316,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "basics",
+          code: "S3-01",
           t: "跑通三组基础 HLS 对照实验（Loop Pipeline、Array Partition、Dataflow），量化对比去掉 pragma 前后的延迟、II 与资源",
           frag: true,
           board: false,
@@ -317,11 +331,13 @@ window.ROUTE = {
             refs: [
               { name: "Xilinx/Vitis-HLS-Introductory-Examples（2023.1 tag）", url: "https://github.com/Xilinx/Vitis-HLS-Introductory-Examples/tree/2023.1", note: "确认实际目录路径，避免查找不存在的 Array/ 目录" },
               { name: "AMD UG1399（2023.1）：config_array_partition", url: "https://docs.amd.com/r/2023.1-English/ug1399-vitis-hls/config_array_partition", note: "关闭自动分区以复现清晰对照" }
-            ]
+            ],
+            lab: "s3/01_hls_basics"
           }
         },
         {
           id: "gemm",
+          code: "S3-02",
           t: "编写 32×32 INT8→INT32 GEMM，分 5 档从朴素三重循环逐步优化至多 MAC/拍并行，每档记录延迟、II、MAC/拍与资源",
           frag: true,
           board: false,
@@ -338,11 +354,13 @@ window.ROUTE = {
             done: "产出至少 5 档实测优化表，最终版本通过 cosim，且每一档的变化都能结合综合报告解释原因（参考实测：32×32 GEMM 从约 16.7 万拍优化至约 6,400 拍，调度 8 MAC/拍）。",
             refs: [
               { name: "Kastner 等《Parallel Programming for FPGAs》矩阵乘章节", url: "https://arxiv.org/abs/1805.03648", note: "循序渐进的 HLS 矩阵乘优化讲解" }
-            ]
+            ],
+            lab: "s3/02_int8_gemm"
           }
         },
         {
           id: "conv",
+          code: "S3-03",
           t: "分两阶段实现 3×3 卷积：先完成单通道 line buffer + 滑窗（II = 1），再扩展为通道数可配置的多通道 3×3 卷积",
           board: false,
           how: {
@@ -356,11 +374,13 @@ window.ROUTE = {
             done: "Part A 像素循环达到 II = 1，Part B 多通道输出与参考逐项一致，两版均通过 cosim 并导出 IP。",
             refs: [
               { name: "pp4fpgas-cn：2D 卷积与行缓冲章节", url: "https://xupsh.gitbook.io/pp4fpgas-cn/", note: "中文图解 line buffer 与 window buffer 结构" }
-            ]
+            ],
+            lab: "s3/03_linebuffer_conv"
           }
         },
         {
           id: "axi-gemm",
+          code: "S3-04a",
           t: "为 INT8 GEMM 加入 128-bit m_axi 接口、跨 K-tile 片上累加与尾块支持，扫描 tile 大小并验证 AXI Burst",
           board: false,
           how: {
@@ -375,11 +395,13 @@ window.ROUTE = {
             refs: [
               { name: "AMD UG1399（2023.1）：AXI Burst Transfers", url: "https://docs.amd.com/r/2023.1-English/ug1399-vitis-hls/AXI-Burst-Transfers", note: "编写可自动推断长突发访问的代码规范" },
               { name: "AMD UG1399（2023.1）：Automatically Verifying the RTL（Cosim）", url: "https://docs.amd.com/r/2023.1-English/ug1399-vitis-hls/Automatically-Verifying-the-RTL", note: "C/RTL 联合仿真与波形核对" }
-            ]
+            ],
+            lab: "s3/04_tiled_axi_gemm"
           }
         },
         {
           id: "board-gemm",
+          code: "S3-04b",
           t: "将分块 GEMM IP 接入 FZ5D PS（HPM0 + HP0），运行裸机程序验证 Cache 维护流程，并对照 CPU 墙钟与 PL 周期数",
           board: true,
           how: {
@@ -393,11 +415,13 @@ window.ROUTE = {
             done: "FZ5D 板上 256×256 与尾块用例结果逐项一致；整理出 HLS 预估拍数、PL 实测拍数与 CPU 墙钟的三口径对照说明。",
             refs: [
               { name: "AMD Cache Coherency Wiki（ZynqMP）", url: "https://xilinx-wiki.atlassian.net/wiki/spaces/A/pages/18842098", note: "HP 口非一致场景下 Flush/Invalidate 的标准做法" }
-            ]
+            ],
+            lab: "s3/04_tiled_axi_gemm"
           }
         },
         {
           id: "sparse",
+          code: "S3-05",
           t: "进阶：实现沿 K 维的 2:4 结构化稀疏 INT8 GEMM，与同一份剪枝权重的稠密版对比资源、周期与存储占用",
           board: false,
           how: {
@@ -408,7 +432,8 @@ window.ROUTE = {
               "在 HLS 中按 2-bit 索引从激活窗口挑出对应的 2 个激活值与非零权重乘加，运行 csim、csynth 与 cosim。",
               "对比稠密版与稀疏版的 DSP、BRAM18K、紧凑字节数与周期数，分析为何 DSP 和存储立刻下降而延迟加速还依赖供数带宽配合。"
             ],
-            done: "稀疏版与同剪枝权重的稠密版逐项一致并通过 cosim；整理出包含 DSP、BRAM、存储字节（核验 37.5% 裸节省）与周期数的对比表。"
+            done: "稀疏版与同剪枝权重的稠密版逐项一致并通过 cosim；整理出包含 DSP、BRAM、存储字节（核验 37.5% 裸节省）与周期数的对比表。",
+            lab: "s3/05_sparse_2of4"
           }
         }
       ],
@@ -465,6 +490,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "profile",
+          code: "S4-01",
           t: "锁定 torchvision ResNet-18（1×3×224×224），用 Python 统计各卷积与全连接层的 MAC、OP、权重字节、激活读写下界及残差活跃峰值",
           frag: true,
           board: false,
@@ -479,11 +505,13 @@ window.ROUTE = {
             done: "生成可复现的 resnet18_layers.csv，整网 MAC/OP 与各层形状核对无误，标出残差活跃内存峰值所在层。",
             refs: [
               { name: "Torchvision Models 文档", url: "https://docs.pytorch.org/vision/stable/models.html", note: "锁定 ResNet-18 IMAGENET1K_V1 权重口径" }
-            ]
+            ],
+            lab: "s4/01_resnet18_profile"
           }
         },
         {
           id: "roofline",
+          code: "S4-02",
           t: "以 FZ5D（XCZU5EV）为目标绘制三边界 Roofline 图，同时标出每层的理想下界与分块后实际算术强度",
           frag: true,
           board: false,
@@ -498,11 +526,13 @@ window.ROUTE = {
             done: "生成清晰的 fz5d_roofline.png 与逐层瓶颈分类 CSV，能够说明哪些层因分块或端口限制从算力受限转为带宽受限。",
             refs: [
               { name: "Williams et al., Roofline: An Insightful Visual Performance Model, CACM 2009", url: "https://doi.org/10.1145/1498765.1498785", note: "Roofline 建模原文" }
-            ]
+            ],
+            lab: "s4/02_fz5d_roofline"
           }
         },
         {
           id: "tiling",
+          code: "S4-03",
           t: "精读 Zhang FPGA'15 与 Eyeriss，手算并脚本扫描 ResNet-18 代表层在 FZ5D 片上存储约束下的 WS/OS/RS 分块方案",
           frag: true,
           board: false,
@@ -518,11 +548,13 @@ window.ROUTE = {
             refs: [
               { name: "Zhang et al., Optimizing FPGA-based Accelerator Design for Deep CNNs, FPGA 2015", url: "https://doi.org/10.1145/2684746.2689060", note: "Roofline 与循环分块设计空间探索经典论文" },
               { name: "Chen et al., Eyeriss, ISCA 2016", url: "https://eems.mit.edu/wp-content/uploads/2016/04/eyeriss_isca_2016.pdf", note: "数据复用与行固定数据流" }
-            ]
+            ],
+            lab: "s4/03_tile_sweep"
           }
         },
         {
           id: "sparse-read",
+          code: "S4-04",
           t: "精读 EIE 论文，比较非结构化稀疏与 2:4 结构化稀疏在硬件解码、索引开销与负载不均上的差异",
           frag: true,
           board: false,
@@ -542,6 +574,7 @@ window.ROUTE = {
         },
         {
           id: "requant",
+          code: "S4-05",
           t: "确认「量化与数据格式约定」默认项，编写确定性的整数 conv/linear → bias → requantize 与残差 Add 参考脚本",
           frag: true,
           board: false,
@@ -556,7 +589,8 @@ window.ROUTE = {
             done: "requant_golden.py 全部单元测试通过（未饱和误差 ≤ 0.5 LSB），作为 S6 逐层比对的参考实现。",
             refs: [
               { name: "ONNX QuantizeLinear 算子规范", url: "https://onnx.ai/onnx/operators/onnx__QuantizeLinear.html", note: "标准 round-to-even 舍入与饱和定义" }
-            ]
+            ],
+            lab: "s4/05_requant_golden"
           }
         }
       ],
@@ -614,6 +648,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "boot",
+          code: "S5-01a",
           t: "用实验室锁定的 FZ5D Yocto 镜像制作 TF 启动卡，从 J4（SD1）上电启动 Linux 并完成串口检查与网口 SSH 登录",
           board: true,
           how: {
@@ -628,11 +663,13 @@ window.ROUTE = {
             refs: [
               { name: "Bootlin 嵌入式 Linux 公开讲义", url: "https://bootlin.com/training/embedded-linux/", note: "启动链、交叉编译与设备树入门资料" },
               { name: "AMD UG1085：Platform Management and Boot", url: "https://docs.amd.com/r/en-US/ug1085-zynq-ultrascale-trm/Platform-Management-and-Boot", note: "ZynqMP 启动模式与各阶段固件职责" }
-            ]
+            ],
+            lab: "s5/01_boot_and_image"
           }
         },
         {
           id: "bootchain",
+          code: "S5-01b",
           t: "对照 FZ5D 实机启动日志，画一张启动链示意图，标清 BOOT.BIN、FIT、设备树与 PL 比特流分别在哪一步加载",
           frag: true,
           board: false,
@@ -648,11 +685,13 @@ window.ROUTE = {
             refs: [
               { name: "AMD UG1283：Zynq UltraScale+ MPSoC Boot and Configuration", url: "https://docs.amd.com/r/2024.1-English/ug1283-bootgen-user-guide/Zynq-UltraScale-MPSoC-Boot-and-Configuration", note: "BOOT.BIN 结构与 Bootgen 打包规范" },
               { name: "U-Boot FIT Image Howto", url: "https://docs.u-boot.org/en/latest/usage/fit/howto.html", note: "理解内核与 DTB 打包进 FIT 的方式" }
-            ]
+            ],
+            lab: "s5/01_boot_and_image"
           }
         },
         {
           id: "uio-static",
+          code: "S5-02a",
           t: "静态 PL + 设备树 UIO：在 Linux 下映射 S2 的自定义 AXI-Lite 寄存器，通过用户态 C/Python 程序完成读写验证",
           board: true,
           how: {
@@ -666,11 +705,13 @@ window.ROUTE = {
             refs: [
               { name: "Linux Kernel Docs：The Userspace I/O HOWTO", url: "https://docs.kernel.org/driver-api/uio-howto.html", note: "UIO 设备树配置与 mmap 编程规范" },
               { name: "Devicetree Specification（第 2 章）", url: "https://www.devicetree.org/specifications/", note: "设备树语法、reg、compatible 与 phandle" }
-            ]
+            ],
+            lab: "s5/02_uio_and_overlay"
           }
         },
         {
           id: "overlay",
+          code: "S5-02b",
           t: "运行时动态加载：用 Device Tree Overlay（.dtbo）与 fpgautil 在不重启 Linux 的前提下加载与切换比特流",
           board: true,
           how: {
@@ -685,11 +726,13 @@ window.ROUTE = {
             refs: [
               { name: "Linux Kernel Docs：DeviceTree Overlay Notes", url: "https://docs.kernel.org/devicetree/overlay-notes.html", note: "Overlay 节点结构与加载卸载规则" },
               { name: "Linux Kernel Docs：FPGA Region", url: "https://docs.kernel.org/driver-api/fpga/fpga-region.html", note: "内核 FPGA Manager 与 firmware 加载机制" }
-            ]
+            ],
+            lab: "s5/02_uio_and_overlay"
           }
         },
         {
           id: "dma-gemm",
+          code: "S5-03a",
           t: "通过薄 Platform Driver（DMA API）在 FZ5D Linux 下用 Python/NumPy 调用 S3/自研 GEMM 加速器并逐项比对",
           board: true,
           how: {
@@ -703,11 +746,13 @@ window.ROUTE = {
             done: "多组尺寸与连续调用结果与 NumPy 100% 一致，dmesg 无 DMA 或缓存异常。",
             refs: [
               { name: "Linux Kernel Docs：Dynamic DMA Mapping Guide（DMA-API HOWTO）", url: "https://docs.kernel.org/core-api/dma-api-howto.html", note: "coherent 与 streaming DMA API 标准用法" }
-            ]
+            ],
+            lab: "s5/03_linux_gemm_dma"
           }
         },
         {
           id: "perf-diag",
+          code: "S5-03b",
           t: "三口径性能剖析：分别测量端到端墙钟、PL 硬件忙周期与有效载荷带宽，并将实测点补回 S4 的 FZ5D Roofline 图",
           board: true,
           how: {
@@ -720,11 +765,13 @@ window.ROUTE = {
             done: "完成包含三口径数据的性能剖析报告及更新后的 FZ5D Roofline 图，明确指出当前主要瓶颈。",
             refs: [
               { name: "AMD XRT Execution Model（了解正规商业运行时架构）", url: "https://github.com/Xilinx/XRT/blob/master/src/runtime_src/doc/toc/execution-model.rst", note: "对比自研薄驱动与 XRT/zocl 运行时的设计差异" }
-            ]
+            ],
+            lab: "s5/03_linux_gemm_dma"
           }
         },
         {
           id: "yocto-rebuild",
+          code: "S5-04",
           t: "选做：在服务器上用锁定的 Yocto / meta-xilinx（或 AMD EDF）层从源码复现构建一次 FZ5D Linux 镜像",
           board: true,
           opt: true,
@@ -739,11 +786,13 @@ window.ROUTE = {
             refs: [
               { name: "Yocto Project System Requirements", url: "https://docs.yoctoproject.org/6.0/ref-manual/system-requirements.html", note: "宿主机依赖与构建要求" },
               { name: "AMD PetaLinux to EDF Migration Guide", url: "https://edf.docs.amd.com/en/latest/petalinux-to-edf-migration-guide.html", note: "了解 PetaLinux 退役后的官方演进路径" }
-            ]
+            ],
+            lab: "s5/04_yocto_rebuild"
           }
         },
         {
           id: "pynq",
+          code: "S5-05",
           t: "选做：参考 KV260 为 FZ5D 适配 PYNQ Overlay Python 运行环境",
           board: true,
           opt: true,
@@ -756,7 +805,8 @@ window.ROUTE = {
             done: "在 FZ5D 上通过 Python Overlay 对象成功加载比特流并读写寄存器。",
             refs: [
               { name: "PYNQ Overlay 文档", url: "https://pynq.readthedocs.io/en/latest/pynq_libraries/overlay.html", note: "Overlay API 与 .hwh 解析原理" }
-            ]
+            ],
+            lab: "s5/05_pynq_overlay"
           }
         }
       ],
@@ -814,6 +864,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "ptq",
+          code: "S6-01",
           t: "锁定分类模型（如 ResNet-18）与校准/验证划分，用 ORT 静态 QDQ 完成 INT8 量化，导出 weights.bin、manifest.json 与逐层 golden",
           board: false,
           how: {
@@ -827,11 +878,13 @@ window.ROUTE = {
             refs: [
               { name: "ONNX Runtime Quantization 文档", url: "https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html", note: "静态 QDQ 量化与逐层误差排查" },
               { name: "PyTorch Quantization 迁移说明", url: "https://docs.pytorch.org/docs/main/quantization", note: "了解 PyTorch 量化接口向 torchao 的迁移" }
-            ]
+            ],
+            lab: "s6/01_ptq_export"
           }
         },
         {
           id: "small-cnn",
+          code: "S6-02",
           t: "用自研 INT8 加速器跑通小型 CNN（如 3 层小 CNN / LeNet），对照 S4 整数 golden 完成逐层 bit-exact 核对",
           board: false,
           how: {
@@ -841,11 +894,13 @@ window.ROUTE = {
               "用自研 HLS/RTL 加速器在仿真或 C++ 驱动中逐层执行该网络，每层输出立即与整数 golden 逐元素比对。",
               "人为引入一处常见错误（如漏掉 padding 或 shift 差 1），确认逐层比对脚本能在第一处出错层准确定位。"
             ],
-            done: "小 CNN 每一层输出与整数 golden 完全一致（最大误差为 0）。"
+            done: "小 CNN 每一层输出与整数 golden 完全一致（最大误差为 0）。",
+            lab: "s6/02_small_cnn_golden"
           }
         },
         {
           id: "hls4ml",
+          code: "S6-03",
           t: "工具练习 A：用 hls4ml（Vitis 后端）将 MNIST MLP 转为 HLS 工程，完成 csim 与 csynth/cosim",
           board: false,
           how: {
@@ -858,11 +913,13 @@ window.ROUTE = {
             done: "成功生成并综合 MNIST MLP 的 HLS 工程，能说明 ReuseFactor 与数据流架构的面积/吞吐权衡。",
             refs: [
               { name: "hls4ml Setup 与 Vitis Backend 文档", url: "https://fastmachinelearning.org/hls4ml/backend/vitis.html", note: "Vitis HLS 后端配置与支持算子" }
-            ]
+            ],
+            lab: "s6/03_hls4ml_mnist"
           }
         },
         {
           id: "finn",
+          code: "S6-04",
           t: "工具练习 B：跑通 FINN 官方 CIFAR-10 CNV 示例，明确记录 QONNX 图变换、RTL 仿真与综合报告停点",
           board: false,
           how: {
@@ -877,11 +934,13 @@ window.ROUTE = {
               { name: "FINN Getting Started", url: "https://finn.readthedocs.io/en/latest/getting_started.html", note: "环境配置与容器化构建说明" },
               { name: "FINN Example Networks（CNV）", url: "https://github.com/Xilinx/finn/blob/main/docs/finn/example_networks.rst", note: "CIFAR-10 CNV 示例与预期停点" },
               { name: "Umuroglu et al., FINN, FPGA 2017", url: "https://arxiv.org/abs/1612.07119", note: "数据流架构代表论文" }
-            ]
+            ],
+            lab: "s6/04_finn_cnv"
           }
         },
         {
           id: "self-resnet",
+          code: "S6-05a",
           t: "在 FZ5D 板上用自研加速器部署完整分类模型（ResNet-18 或 YOLO26n-cls），做主机/PL 分段剖析，并对比同剪枝权重下的稠密与 2:4 稀疏延迟",
           board: true,
           how: {
@@ -891,11 +950,13 @@ window.ROUTE = {
               "在 FZ5D 上完成分段计时：拆分图像解码缩放、ARM 端激活量化、矩阵打包、DMA 提交与 PL 硬件执行五段耗时，优先优化占比最高的主机开销。",
               "沿 K 维对模型权重做 2:4 幅值剪枝（记录是否微调与剪枝后精度），在同一份剪枝权重上分别测量稠密 kernel 与 2:4 稀疏 kernel 的延迟，避免把剪枝精度变化与加速比混在一起。"
             ],
-            done: "FZ5D 板上跑通完整 INT8 分类模型（精度下降 ≤ 1 个百分点），产出五段耗时分解与同剪枝权重下稠密/稀疏延迟对比表。"
+            done: "FZ5D 板上跑通完整 INT8 分类模型（精度下降 ≤ 1 个百分点），产出五段耗时分解与同剪枝权重下稠密/稀疏延迟对比表。",
+            lab: "s6/05_fz5d_classifier"
           }
         },
         {
           id: "power",
+          code: "S6-05b",
           t: "规范测量 FZ5D 整板功耗与能效（FPS/W），建立后续阶段复用的能效评测模板",
           frag: true,
           board: true,
@@ -906,11 +967,13 @@ window.ROUTE = {
               "分别记录 Linux 空闲基线功耗、纯 ARM CPU 推理功耗与自研 FPGA 加速器推理功耗，算出整板 FPS/W 与增量功耗能效。",
               "把评测脚本与结果沉淀为统一 JSON/CSV 格式，供 S7–S9 复用。"
             ],
-            done: "整理出含测试条件说明、空闲基线、推理功耗、FPS 与 FPS/W 的规范能效记录。"
+            done: "整理出含测试条件说明、空闲基线、推理功耗、FPS 与 FPS/W 的规范能效记录。",
+            lab: "s6/05_fz5d_classifier"
           }
         },
         {
           id: "dpu",
+          code: "S6-06",
           t: "选做基线：在版本锁定栈（Vivado 2023.1 + Linux 6.1 / Vitis AI 3.5）上为 FZ5D 集成 DPUCZDX8G（如混合存储版 B3136），跑通分类基线并与自研对比",
           board: true,
           opt: true,
@@ -926,7 +989,8 @@ window.ROUTE = {
               { name: "AMD PG338：DPUCZDX8G Resource Utilization & Config", url: "https://docs.amd.com/r/en-US/pg338-dpu/Resource-Utilization", note: "核对各配置 DSP/BRAM/URAM 占用，避开超 64 URAM 配置" },
               { name: "AMD Vitis AI 3.5 版本兼容表与系统集成指南", url: "https://xilinx.github.io/Vitis-AI/3.5/html/docs/workflow-system-integration.html", note: "锁定工具链、内核与 VART 版本" },
               { name: "KV260 Smart Camera 硬件架构参考", url: "https://xilinx.github.io/kria-apps-docs/kv260/2021.1/build/html/docs/smartcamera/docs/hw_arch_accel.html", note: "同芯片 XCZU5EV 上混合存储版 B3136 与时钟设计参考" }
-            ]
+            ],
+            lab: "s6/06_dpu_baseline"
           }
         }
       ],
@@ -986,6 +1050,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "det-profile",
+          code: "S7-01",
           t: "锁定轻量检测模型（如 YOLOv8n / YOLO26n）与导出规格，统计逐层计算量，并用 ONNX CPU 跑通 letterbox 与后处理框级 golden",
           frag: true,
           board: false,
@@ -1002,11 +1067,13 @@ window.ROUTE = {
               { name: "Ultralytics Export 模式文档", url: "https://docs.ultralytics.com/modes/export", note: "锁定 opset、imgsz 与导出结构" },
               { name: "Ultralytics 中文：端到端无 NMS 检测指南", url: "https://docs.ultralytics.com/zh/guides/end2end-detection", note: "对比端到端导出与传统 NMS 后处理" },
               { name: "COCO 官方评估器（cocoeval.py）", url: "https://github.com/cocodataset/cocoapi/blob/master/PythonAPI/pycocotools/cocoeval.py", note: "规范 mAP 评测口径" }
-            ]
+            ],
+            lab: "s7/01_det_profile"
           }
         },
         {
           id: "det-ops",
+          code: "S7-02",
           t: "扩展自研加速器支持检测所需新算子：stride-2 卷积、Resize 上采样与 concat，逐算子完成仿真/cosim 验证",
           board: false,
           how: {
@@ -1019,11 +1086,13 @@ window.ROUTE = {
             done: "三个新算子均通过边界用例 cosim，附资源与延迟增量报告。",
             refs: [
               { name: "ONNX Resize 算子规范", url: "https://onnx.ai/onnx/operators/onnx__Resize.html", note: "核对 coordinate_transformation_mode 与 nearest_mode" }
-            ]
+            ],
+            lab: "s7/02_det_ops"
           }
         },
         {
           id: "unet-mem",
+          code: "S7-03",
           t: "分析轻量 U-Net 跳跃连接的活跃内存（Live Set）与 DDR 流量，并实现分割所需的上采样/空洞卷积算子",
           frag: true,
           board: false,
@@ -1038,11 +1107,13 @@ window.ROUTE = {
             refs: [
               { name: "Ronneberger et al., U-Net, MICCAI 2015", url: "https://arxiv.org/abs/1505.04597", note: "编码器-解码器与跳跃连接原型" },
               { name: "Chen et al., DeepLabv3+, ECCV 2018", url: "https://arxiv.org/abs/1802.02611", note: "空洞卷积与轻量解码器" }
-            ]
+            ],
+            lab: "s7/03_unet_mem_ops"
           }
         },
         {
           id: "det-board",
+          code: "S7-04",
           t: "在 FZ5D 板上跑通单张图片检测（Backbone 走自研加速器、后处理放 C++ ARM 端），核对框坐标并输出延迟分解",
           board: true,
           how: {
@@ -1052,11 +1123,13 @@ window.ROUTE = {
               "用 C++ 实现预处理（letterbox）与后处理（框解码/NMS/坐标还原），避免留在慢速 Python 循环中。",
               "在 FZ5D 板上输入任务 1 的固定测试图，核对输出框的坐标、类别与置信度与 CPU golden 一致，记录预处理、加速器推理与后处理三段耗时。"
             ],
-            done: "FZ5D 单图检测结果与 golden 框级对齐，给出分段延迟与验证集 mAP 损失。"
+            done: "FZ5D 单图检测结果与 golden 框级对齐，给出分段延迟与验证集 mAP 损失。",
+            lab: "s7/04_fz5d_detect"
           }
         },
         {
           id: "uvc-stream",
+          code: "S7-05",
           t: "分步验证 FZ5D 实时视频检测：先用录制视频测有界队列与三段流水，再接 USB UVC 摄像头测端到端延迟、FPS 与掉帧率",
           board: true,
           how: {
@@ -1069,11 +1142,13 @@ window.ROUTE = {
             done: "录制流与真实 USB UVC 流均稳定跑通，给出 P50/P95 延迟分解、FPS 与掉帧统计。",
             refs: [
               { name: "Linux Kernel Docs：V4L2 Video Capture Example", url: "https://docs.kernel.org/userspace-api/media/v4l/capture.c.html", note: "标准 V4L2 内存映射采集参考代码" }
-            ]
+            ],
+            lab: "s7/05_uvc_realtime"
           }
         },
         {
           id: "seg-board",
+          code: "S7-06",
           t: "在 FZ5D 上部署轻量语义分割模型（小型 U-Net），用 C++ 实现 argmax 与上色，测 mIoU、FPS 与 DDR 带宽占用",
           board: true,
           how: {
@@ -1083,11 +1158,13 @@ window.ROUTE = {
               "在 FZ5D 板上部署推理，后处理的逐像素 argmax 与伪彩色叠加全部用 C++/NEON 实现。",
               "记录延迟分解（预处理 / 编码器 / 解码器 / 后处理）、实测 mIoU 与 FPS，并与任务 3 估算的 DDR 流量对照。"
             ],
-            done: "FZ5D 板上输出分割结果图与规范评测表（mIoU、FPS、延迟分解与 DDR 流量核对）。"
+            done: "FZ5D 板上输出分割结果图与规范评测表（mIoU、FPS、延迟分解与 DDR 流量核对）。",
+            lab: "s7/06_fz5d_seg"
           }
         },
         {
           id: "inst-seg",
+          code: "S7-07",
           t: "选做：部署 YOLOv8n-seg 实例分割，比较 mask 原型合成放 ARM 与放 FPGA 的延迟及数据搬运代价",
           board: true,
           opt: true,
@@ -1097,11 +1174,13 @@ window.ROUTE = {
               "导出 YOLOv8n-seg，拆解出原型特征图（protos）与每目标系数（coeffs）的矩阵乘、crop 与插值阈值流程。",
               "分别实现 ARM NEON 版与 FPGA 卸载版 mask 合成，在不同目标数（如 5/20/50 个框）下比较计算节省与 CPU↔PL 传输开销的净收益。"
             ],
-            done: "给出不同目标数下 ARM 与 FPGA 执行 mask 合成的耗时对比表与划分建议。"
+            done: "给出不同目标数下 ARM 与 FPGA 执行 mask 合成的耗时对比表与划分建议。",
+            lab: "s7/07_inst_seg"
           }
         },
         {
           id: "dpu-yolo",
+          code: "S7-08",
           t: "选做：若已完成 S6 DPU 平台，在 FZ5D DPU 上运行 Vitis AI Model Zoo 对应检测模型作为基线对照",
           board: true,
           opt: true,
@@ -1111,7 +1190,8 @@ window.ROUTE = {
               "从与 Vitis AI 3.5 版本对应的 Model Zoo 选取目标检测模型，编译生成匹配 FZ5D DPU fingerprint 的 .xmodel。",
               "按与自研检测相同的预处理、后处理与功耗口径测出 FPS、mAP 与 FPS/W。"
             ],
-            done: "产出同口径的 DPU 与自研检测对比表。"
+            done: "产出同口径的 DPU 与自研检测对比表。",
+            lab: "s7/08_dpu_yolo"
           }
         }
       ],
@@ -1171,6 +1251,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "nonlinear",
+          code: "S8-01",
           t: "用 Vitis HLS 实现定点版 softmax、LayerNorm 与 GELU（含极值/零方差/全遮挡保护），做误差扫描并过 cosim",
           board: false,
           how: {
@@ -1183,11 +1264,13 @@ window.ROUTE = {
             done: "三个定点算子均通过含极值与全遮挡用例的 cosim，整理出误差扫描表与 HLS 资源/延迟表。",
             refs: [
               { name: "Kim et al., I-BERT: Integer-only BERT Quantization, ICML 2021", url: "https://proceedings.mlr.press/v139/kim21d.html", note: "全整数化 softmax / GELU / LayerNorm 算法细节" }
-            ]
+            ],
+            lab: "s8/01_fixed_nonlinear"
           }
         },
         {
           id: "mha",
+          code: "S8-02",
           t: "实现小规模定点多头自注意力模块（QKᵀ → scaled softmax → PV，支持 mask），在 cosim 中验证并评估开销",
           board: false,
           how: {
@@ -1200,11 +1283,13 @@ window.ROUTE = {
             done: "多头注意力模块通过含 mask 与反压的 cosim，能说明序列长度 T 翻倍时片上存储与周期的增长规律。",
             refs: [
               { name: "Dao et al., FlashAttention, NeurIPS 2022", url: "https://arxiv.org/abs/2205.14135", note: "通过在线归一化避免物化完整 T×T 注意力矩阵" }
-            ]
+            ],
+            lab: "s8/02_mha_block"
           }
         },
         {
           id: "vit-block",
+          code: "S8-03",
           t: "先核对单个 Transformer Block 的逐节点 golden，再将 DeiT-Tiny / ViT-Tiny 部署到 FZ5D，与 S6 的 CNN 同口径对比效率",
           board: true,
           how: {
@@ -1218,11 +1303,13 @@ window.ROUTE = {
             refs: [
               { name: "Dosovitskiy et al., ViT, ICLR 2021", url: "https://arxiv.org/abs/2010.11929", note: "视觉 Transformer 原文（重点看第 3 节）" },
               { name: "Touvron et al., DeiT, ICML 2021", url: "https://proceedings.mlr.press/v139/touvron21a.html", note: "轻量视觉 Transformer 与蒸馏 token 结构" }
-            ]
+            ],
+            lab: "s8/03_vit_deit"
           }
         },
         {
           id: "clip",
+          code: "S8-04",
           t: "将双编码器 CLIP 图像编码器部署到 FZ5D（文本侧放 CPU），验证图像归一化 embedding 与图文余弦相似度检索",
           board: true,
           how: {
@@ -1235,11 +1322,13 @@ window.ROUTE = {
             done: "FZ5D 上跑通 CLIP 图像编码与图文余弦相似度检索，embedding 与参考高度对齐并附延迟统计。",
             refs: [
               { name: "Radford et al., CLIP, ICML 2021", url: "https://arxiv.org/abs/2103.00020", note: "双编码器对比学习多模态架构原文" }
-            ]
+            ],
+            lab: "s8/04_clip_encoder"
           }
         },
         {
           id: "decoder-bridge",
+          code: "S8-05",
           t: "S9 预备练习：用纯 NumPy 实现并单元测试 RMSNorm、RoPE、SwiGLU 与带因果 Mask 的 GQA",
           frag: true,
           board: false,
@@ -1254,7 +1343,8 @@ window.ROUTE = {
             refs: [
               { name: "Qwen2.5 技术报告与 0.5B config.json", url: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/blob/main/config.json", note: "核对真实层数、隐藏维、Q/KV 头数与词表大小" },
               { name: "Ainslie et al., GQA, EMNLP 2023", url: "https://arxiv.org/abs/2305.13245", note: "分组查询注意力降低 KV 带宽的原理" }
-            ]
+            ],
+            lab: "s8/05_decoder_bridge"
           }
         }
       ],
@@ -1313,6 +1403,7 @@ window.ROUTE = {
       tasks: [
         {
           id: "budget",
+          code: "S9-01",
           t: "编写 GGUF 张量与带宽预算脚本：精确核算 0.35B / 0.5B / 1.5B / 7B 的每步权重读取字节、KV 容量与 FZ5D 多档带宽解码上限",
           frag: true,
           board: false,
@@ -1328,11 +1419,13 @@ window.ROUTE = {
             refs: [
               { name: "GGUF 文件格式规范", url: "https://github.com/ggml-org/ggml/blob/master/docs/gguf.md", note: "张量元数据与量化块布局说明" },
               { name: "Qwen2.5-0.5B-Instruct GGUF 官方仓库", url: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/tree/main", note: "核对官方 Q4_0 / Q4_K_M / Q8_0 实际文件体积" }
-            ]
+            ],
+            lab: "s9/01_llm_budget"
           }
         },
         {
           id: "cpu-baseline",
+          code: "S9-02",
           t: "用 llama.cpp（llama-bench）在电脑和 FZ5D 四核 A53 上测出同条件 CPU 基线（固定 GGUF、线程、上下文与 A53 主频）",
           board: true,
           how: {
@@ -1342,11 +1435,13 @@ window.ROUTE = {
               "先在宿主机电脑上运行固定提示词保存输出文本作为功能 golden；再交叉编译 AArch64 版本（启用 ARM NEON/dotprod）拷至 FZ5D。",
               "固定线程数（如 4 核）、上下文长度、prompt 长度与生成长度，同时确认 A53 运行频率（1.2 GHz），用 llama-bench 记录 Prefill tok/s、TTFT 与 steady-state Decode tok/s。"
             ],
-            done: "整理出同条件下宿主机与 FZ5D 四核 A53 的实测基线表（Prefill / TTFT / Decode），作为后续硬件版参照。"
+            done: "整理出同条件下宿主机与 FZ5D 四核 A53 的实测基线表（Prefill / TTFT / Decode），作为后续硬件版参照。",
+            lab: "s9/02_cpu_baseline"
           }
         },
         {
           id: "decoder-sim",
+          code: "S9-03",
           t: "实现带 KV Cache 的单层 Causal Decoder 参考与独立 Q4_0×Q8_0 GEMV 硬件核，完成 cosim 验证",
           board: false,
           how: {
@@ -1356,11 +1451,13 @@ window.ROUTE = {
               "用 Vitis HLS 2023.1 实现针对 Decode 的 Q4_0×Q8_0 单 token GEMV 核（144 字节 / 256 权重紧凑包，双 128-bit HP 口各负责一半输出行，支持多 outstanding burst）。",
               "运行 csim、csynth（250 MHz，WNS ≥ 0）与 xsim cosim（cosim 时注意适当缩小 staging 源码中的 m_axi depth 注解以防仿真数组过大），并在理想与限速 AXI 模型下测出单层模拟读取带宽。"
             ],
-            done: "单层 Causal Decoder 参考验证通过；Q4_0 GEMV 核通过 cosim 且 250 MHz 时序收敛，拿到模拟带宽数据。"
+            done: "单层 Causal Decoder 参考验证通过；Q4_0 GEMV 核通过 cosim 且 250 MHz 时序收敛，拿到模拟带宽数据。",
+            lab: "s9/03_decoder_layer_sim"
           }
         },
         {
           id: "rtl-cosim",
+          code: "S9-04",
           t: "整模型离板联调：将 llama.cpp 的合格投影层路由至 Verilator/RTL 替身，先跑通极小或 0.35B 模型，再迁移至 Qwen2.5-0.5B",
           board: false,
           how: {
@@ -1370,11 +1467,13 @@ window.ROUTE = {
               "先用玩具 GPT 或 0.35B 级模型（如 LFM2.5-350M）完成整模型联调，确认固定提示词生成文本与纯 CPU golden 一致，并汇总单 token 的全部投影调用与预估 PL 周期。",
               "按相同接口迁移至 Qwen2.5-0.5B，提前核对其大词表输出头（151,936 行）、hidden 维度对齐（896→1,024）以及各层形状上限。"
             ],
-            done: "真实 llama.cpp + RTL 替身整模型输出与 CPU golden 一致，整理出单 token 投影调用清单与预估 PL 耗时。"
+            done: "真实 llama.cpp + RTL 替身整模型输出与 CPU golden 一致，整理出单 token 投影调用清单与预估 PL 耗时。",
+            lab: "s9/04_rtl_cosim"
           }
         },
         {
           id: "board-v1",
+          code: "S9-05a",
           t: "第一版上板：在 FZ5D 上跑通 ARM + PL（双 HP 口 250 MHz）协同 INT4 解码，实测 TTFT、Decode tok/s、CPU 占比与有效带宽",
           board: true,
           how: {
@@ -1384,11 +1483,13 @@ window.ROUTE = {
               "将交叉编译的 llama.cpp 与驱动部署到 FZ5D，先跑单层 DMA 往返，再验证整模型短提示生成文本与 CPU 参考一致。",
               "拆分记录 Prefill tok/s、TTFT、steady-state Decode tok/s、ARM 非投影算子与调度占比，以及 PL 实际权重读取带宽（对照双 HP 8.0 GB/s 上限算出利用率）。"
             ],
-            done: "FZ5D 板上跑通 0.35B–0.5B INT4 完整对话，产出端到端指标、CPU/PL 耗时占比与双 HP 带宽利用率（双 HP 下 0.5B INT4 稳态参考目标 15–22 tok/s）。"
+            done: "FZ5D 板上跑通 0.35B–0.5B INT4 完整对话，产出端到端指标、CPU/PL 耗时占比与双 HP 带宽利用率（双 HP 下 0.5B INT4 稳态参考目标 15–22 tok/s）。",
+            lab: "s9/05_fz5d_llm"
           }
         },
         {
           id: "board-opt",
+          code: "S9-05b",
           t: "带宽优化版：突发访存对齐、读取与计算重叠、扩配多 HP 端口并卸载高占比非线性算子，提高带宽利用率并测能效",
           board: true,
           how: {
@@ -1401,11 +1502,13 @@ window.ROUTE = {
             done: "带宽利用率较第一版明显提高（双 HP 逼近 70–80%，或多 HP 下冲击 35–50+ tok/s），附优化前后对比与能效数据。",
             refs: [
               { name: "Hummingbird: A Smaller and Faster LLM Accelerator on Embedded FPGA (2025)", url: "https://arxiv.org/abs/2507.03308", note: "深入分析 ZynqMP 内存端口仲裁，将带宽利用率推至 90% 以上" }
-            ]
+            ],
+            lab: "s9/05_fz5d_llm"
           }
         },
         {
           id: "sparse-llm",
+          code: "S9-06",
           t: "加入稀疏权重解码，实测验证权重字节缩减能否转化为真实 Decode tok/s 提升",
           board: true,
           how: {
@@ -1417,11 +1520,13 @@ window.ROUTE = {
             done: "整理出 PPL 变化、净字节节省率与实测 Decode 加速比对照表，验证稀疏收益在真机上的兑现程度。",
             refs: [
               { name: "Zeng et al., FlightLLM, FPGA 2024", url: "https://arxiv.org/abs/2401.03868", note: "稀疏加混合精度 FPGA LLM 推理代表论文" }
-            ]
+            ],
+            lab: "s9/06_sparse_llm"
           }
         },
         {
           id: "llm-7b",
+          code: "S9-07",
           t: "选做挑战：在 FZ5D 8 GB 内存下设计 7B INT4 短上下文推理方案（高地址 DDR 窗口改造与多 HP 仲裁）",
           board: true,
           opt: true,
@@ -1435,7 +1540,8 @@ window.ROUTE = {
             done: "完成 7B 高地址数据通路改造与容量/带宽实测报告（理论上限约 4.8 tok/s，论文级参考 4.0–4.8 tok/s）。",
             refs: [
               { name: "Li et al., Pushing up to the Limit of Memory Bandwidth and Capacity Utilization for Efficient LLM Decoding on Embedded FPGA, DATE 2025", url: "https://arxiv.org/abs/2502.10659", note: "KV260（同 19.2 GB/s DDR4）裸机跑 Llama2-7B 4.9 tok/s（84.5% 带宽利用率）" }
-            ]
+            ],
+            lab: "s9/07_llm_7b"
           }
         }
       ],
@@ -1502,12 +1608,12 @@ window.ROUTE = {
       "性能分析：Nsight Systems 看整体时间线，Nsight Compute 看单个 kernel 的带宽和算力利用率。"
     ],
     tasks: [
-      { t: "读 FlashAttention 论文，把它的分块思路和你在 S8 做的 FPGA 注意力实现对照", frag: true, kind: "read" },
-      { t: "读 llama.cpp 的量化格式和一个反量化 kernel 的实现", frag: true, kind: "read" },
-      { t: "写 CUDA 矩阵乘：从朴素版到 shared memory 分块，用 Nsight Compute 看带宽利用率", gpu: true },
-      { t: "跟着 Triton 官方教程写 GEMM 和融合 softmax，和 CUDA 版本对比性能", gpu: true },
-      { t: "用 vLLM 或 TensorRT-LLM 跑和 S9 相同的模型（锁定量化、prompt/输出长度、batch = 1 与功率采样口径），测 tok/s 和能效作为公平 GPU 基线", gpu: true },
-      { t: "用 PyTorch 的 2:4 半结构化稀疏在支持架构（Ampere+）上跑一次推理（核对 dtype/shape 约束），和你的 FPGA 稀疏方案对比", gpu: true }
+      { code: "CU-01", t: "读 FlashAttention 论文，把它的分块思路和你在 S8 做的 FPGA 注意力实现对照", frag: true, kind: "read" },
+      { code: "CU-02", t: "读 llama.cpp 的量化格式和一个反量化 kernel 的实现", frag: true, kind: "read" },
+      { code: "CU-03", t: "写 CUDA 矩阵乘：从朴素版到 shared memory 分块，用 Nsight Compute 看带宽利用率", gpu: true, lab: "cu/03_cuda_gemm" },
+      { code: "CU-04", t: "跟着 Triton 官方教程写 GEMM 和融合 softmax，和 CUDA 版本对比性能", gpu: true, lab: "cu/04_triton_ops" },
+      { code: "CU-05", t: "用 vLLM 或 TensorRT-LLM 跑和 S9 相同的模型（锁定量化、prompt/输出长度、batch = 1 与功率采样口径），测 tok/s 和能效作为公平 GPU 基线", gpu: true, lab: "cu/05_vllm_baseline" },
+      { code: "CU-06", t: "用 PyTorch 的 2:4 半结构化稀疏在支持架构（Ampere+）上跑一次推理（核对 dtype/shape 约束），和你的 FPGA 稀疏方案对比", gpu: true, lab: "cu/06_pytorch_2of4" }
     ],
     deliverable: "一张公平同口径的 GPU 与 FZ5D FPGA 对比表：同一模型的延迟、吞吐、功耗、能效，GPU 一侧附带 profiling 结果证明基线已调优。",
     aiSave: 10,
