@@ -37,19 +37,32 @@ sudo apt install iverilog gtkwave build-essential   # 仿真器、波形查看�
 
 ## 目录
 
-| 目录 | 对应任务 | 内容 |
-|---|---|---|
-| `setup/` | 环境配置 | Vivado 2023.1 安装指南（Windows 与 Ubuntu 两类环境）、安装检查脚本与 Linux 工具环境包装脚本 `vivado-env.sh` |
-| `s1/01_first_tb/` | 安装仿真工具，运行第一个 testbench | 完整示例：计数器及其 testbench。读懂后自行增加一项检查，并以 `make check` 检验 |
-| `s1/02_fifo/` | 带 valid/ready 握手的同步 FIFO | 背景知识、规格、接口与验收测试；实验者实现 FIFO |
-| `s1/03_mac/` | INT8 乘加单元 | 规格、接口、Python 参考模型与验收测试；实验者实现 MAC |
-| `s1/04_systolic_cocotb/` | 4×4 脉动阵列，以 cocotb 验证 | 背景知识（矩阵乘法、脉动阵列原理与输入错位、`generate` 语法、cocotb 简介）、规格、接口与 cocotb 测试；实验者实现 PE 与阵列 |
-| `s1/05_led_board/` | 第一个上板实验 | 流水灯 RTL 与 testbench（`make` 判题）；在 EdgeBoard FZ5D 上配置 PS、运行 Vitis 裸机程序、驱动 RUN 灯，并以 VIO 观察 PL 流水灯；选做：在 AXU4EVB-E 上对照，填写差异表 |
-| `s2/02_array_ooc/` | 参数化脉动阵列与 OOC | 将 S1 脉动阵列参数化（`parameter N`），多规模仿真（`make`）与 Vivado 非工程 OOC 资源/时序扫描（`make ooc`） |
-| `s2/03_axil_regs/` | 自定义 AXI4-Lite 从设备与 ILA | 32 位加法器寄存器外设 RTL、协议边界验收仿真、FZ5D 裸机 MMIO 验证及 System ILA 波形对照 |
-| `s2/04_axis_dma/` | AXI4-Stream 帧缓冲与 Simple DMA | 支持 `TKEEP`/`TLAST` 与任意深度的 `axis_frame_fifo`、多深度仿真及 FZ5D 4 KiB Simple DMA 回环 |
+| 目录 | 对应题号 | 是否上板 | 内容 | 状态 |
+|---|---|---|---|---|
+| `setup/` | 环境配置 | — | Vivado 2023.1 安装指南、安装检查脚本与 Linux 工具环境包装脚本 `vivado-env.sh` | 已发布 |
+| `s1/01_first_tb/` | `S1-01` | 仅电脑 | 计数器及其 testbench 示例，自行增加检查并以 `make check` 检验 | 已含骨架与测试 |
+| `s1/02_fifo/` | `S1-02` | 仅电脑 | 带 valid/ready 握手的同步 FIFO 规格、接口与验收测试 | 已含骨架与测试 |
+| `s1/03_mac/` | `S1-03` | 仅电脑 | INT8 乘加单元规格、Python 参考模型与验收测试 | 已含骨架与测试 |
+| `s1/04_systolic_cocotb/` | `S1-04` | 仅电脑 | 4×4 脉动阵列规格、接口与 cocotb 测试 | 已含骨架与测试 |
+| `s1/05_led_board/` | `S1-05` | **需上板** | FZ5D 第一个上板实验：流水灯仿真、PS 配置、裸机 RUN 灯与 VIO 观察 | 已含骨架与测试 |
+| `s2/01_platform/` | `S2-01` | 仅电脑 | FZ5D Vivado 2023.1 可复用脚本模板（minimal / linux 两版） | 仅工作区说明（不提供骨架） |
+| `s2/02_array_ooc/` | `S2-02` | 仅电脑 | 参数化脉动阵列（`parameter N`）多规模仿真与 Vivado OOC 扫描 | 已含骨架与测试 |
+| `s2/03_axil_regs/` | `S2-03a` / `S2-03b` / `S2-03c` | `03a` 仅电脑；`03b`/`03c` **需上板** | 自定义 AXI4-Lite 加法器寄存器外设、仿真验证、FZ5D 裸机 MMIO 与 System ILA 抓波 | 已含骨架与测试 |
+| `s2/04_axis_dma/` | `S2-04` | **需上板** | AXI4-Stream 帧缓冲（`TKEEP`/`TLAST`）多深度仿真与 FZ5D 4 KiB Simple DMA 回环 | 已含骨架与测试 |
+| `s3/` ~ `s9/`、`cu/` | `S3-01` ~ `S9-07`、`CU-03` ~ `CU-06` | 见下表与各目录 README | 各阶段实操题对应的规范工作区目录（均已放置题目 `README.md`，骨架与自动测试随进度陆续补充） | 工作区已就绪 |
 
-S2 第一个任务（FZ5D Vivado 模板工程构建）不提供代码骨架，请对照板级硬件资料自行构造或借助 AI 生成 Tcl 模板。S3 及以后各阶段的实验目录将在进入相应阶段时补充，以便根据实际进度调整。
+### 需要 FZ5D 上板的题目速查（共 27 题：21 题必做 + 6 题选做）
+
+- **S1（1 题）**：`S1-05`
+- **S2（3 题）**：`S2-03b`、`S2-03c`、`S2-04`
+- **S3（1 题）**：`S3-04b`
+- **S5（7 题）**：`S5-01a`、`S5-02a`、`S5-02b`、`S5-03a`、`S5-03b`、`S5-04`（选做）、`S5-05`（选做）
+- **S6（3 题）**：`S6-05a`、`S6-05b`、`S6-06`（选做）
+- **S7（5 题）**：`S7-04`、`S7-05`、`S7-06`、`S7-07`（选做）、`S7-08`（选做）
+- **S8（2 题）**：`S8-03`、`S8-04`
+- **S9（5 题）**：`S9-02`、`S9-05a`、`S9-05b`、`S9-06`、`S9-07`（选做）
+
+> 其余题目仅需电脑仿真/分析或阅读（`CU-03`~`CU-06` 需要 NVIDIA GPU，不需 FPGA 开发板）。路线页面的每道实操题旁均已标注统一题号、上板高亮标签及对应工作区目录链接。
 
 ## 通用实验流程
 
