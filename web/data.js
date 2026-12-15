@@ -240,17 +240,17 @@ window.ROUTE = {
         {
           id: "axis-dma",
           code: "S2-04",
-          t: "基于 S1 FIFO 扩展 AXI4-Stream 帧缓冲并通过仿真，再在 FZ5D 上搭建 4 KiB Simple AXI DMA 回环",
+          t: "实现 AXI4-Stream 帧缓冲 FIFO 并通过仿真，再在 FZ5D 上完成 4 KiB Simple AXI DMA 回环验证",
           board: true,
           how: {
-            why: "这一任务连接控制面与数据面。提前体验一次流式帧边界、Simple DMA 寄存器启动顺序和裸机 Cache 维护，到 S3 写 m_axi、S5 写 Linux DMA 驱动时就会清晰很多。",
+            why: "S2-03 打通了经 HPM0 读写寄存器的控制面，本任务经 HP0 + AXI DMA 打通批量张量传输的数据面。AXI DMA 作为协议桥接，通过独立的 MM2S（内存→流）与 S2MM（流→内存）引擎在带地址的 AXI4-MM 与无地址的 AXI4-Stream 之间转换，与 PL 端流式模块（axis_frame_fifo）在同一时钟下三引擎并行流水，为 S3 写 m_axi 与 S5 写 Linux DMA 驱动打下基础。",
             steps: [
-              "将 S1-02 的同步 FIFO 扩展为支持 TVALID/TREADY/TDATA/TKEEP/TLAST 的 AXI4-Stream 帧缓冲模块（axis_frame_fifo.v），编写仿真测试覆盖随机反压、背靠背连续帧与末尾部分字节有效（TKEEP），跑通 PASS。",
-              "在 FZ5D 模板中搭建 Simple DMA 回环 BD：Zynq MPSoC（开启 S_AXI_HP0_FPD 与 M_AXI_HPM0_FPD）→ AXI DMA（关闭 Scatter-Gather，仅用 Simple Direct Register 模式）→ AXI4-Stream Data FIFO（或自写 axis_frame_fifo）→ 回到 AXI DMA S2MM。",
-              "确认 DMA 控制口连到 HPM0，MM2S/S2MM 数据口经 SmartConnect 连到 HP0，寻址范围落在低 2 GiB 的 HP0_DDR_LOW。",
-              "编写裸机测试程序：在 DDR 低 2 GiB 分配 4 KiB 对齐的 TX 与 RX 缓冲区；填充测试数据后先执行 Xil_DCacheFlushRange(TX)，再按“先配置 S2MM 接收，后配置 MM2S 发送”的顺序启动 DMA，带超时轮询完成后执行 Xil_DCacheInvalidateRange(RX)，逐字节比对 TX 与 RX。"
+              "补全 s2/04_axis_dma/axis_frame_fifo.v：将 {tlast, tkeep, tdata} 整体打包入队，采用 FWFT（首字直通）与组合 assign 驱动输出端口，正确处理 DEPTH = 1 与非 2 的幂深度的指针回绕；运行 make 验证 DEPTH = 1, 7, 8 三组均输出 PASS AXIS（覆盖 72 帧、54 次部分 TKEEP、双向反压、同拍读写与复位清空）。",
+              "搭建 FZ5D Simple DMA 回环 BD：若基于 fz5_template（fz5_system.bd）增量改造，将 dma 的 Address Width 调整为 32 位并在 Address Editor 中对 /dma/Data_MM2S 与 /dma/Data_S2MM 排除 HP0_DDR_HIGH（避免 [BD 41-1740]），仅保留 HP0_DDR_LOW（0x0000_0000，2G）；若从最小模板新建，按 README 路径 B 启用 S_AXI_HP0_FPD（128 位）并接入 AXI DMA（关闭 SG 与 DRE、MM/Stream 均为 64 位）。",
+              "将自写的 axis_frame_fifo 加入 BD 并设 DATA_BYTES = 8（匹配 64 位流宽度）替换官方 stream_fifo，连接 dma/M_AXIS_MM2S → axis_frame_fifo/s_axis 与 axis_frame_fifo/m_axis → dma/S_AXIS_S2MM（亦可先用官方 AXI4-Stream Data FIFO 对照验证）；按 F6 验证通过后生成比特流，确认 WNS ≥ 0 && WHS ≥ 0 并导出含 bitstream 的 XSA。",
+              "在 Vitis 中导入 XSA 并补全 main.c（TODO 1–TODO 5）：初始化 XAxiDma 并确认非 SG 模式、校验 4 KiB 对齐的 tx/rx 落在低 2 GiB（< 0x80000000）、执行 Xil_DCacheFlushRange 后按“先 S2MM 接收、后 MM2S 发送”启动传输，轮询完成后校验 S2MM_LENGTH == 4096 并执行 Xil_DCacheInvalidateRange(rx) 逐字比对。"
             ],
-            done: "axis_frame_fifo 仿真通过；DMA 回环 BD 布线 WNS/WHS 为正并导出 XSA；4 KiB 回环逐字节一致，能说明为何要先配 S2MM 以及为何需要 Flush/Invalidate Cache。",
+            done: "make 中 DEPTH = 1, 7, 8 三组全部输出 PASS AXIS；DMA 回环工程布线 WNS ≥ 0 && WHS ≥ 0 且 DMA 主口映射至 HP0_DDR_LOW；FZ5D 串口输出 PASS FZ5D AXI DMA 3 x 4096 bytes，能清楚说明 MM2S/S2MM 并行流水、先配 S2MM 以及 Cache Flush/Invalidate 的原因。",
             refs: [
               { name: "AMD PG021：AXI DMA Direct Register Mode（Simple DMA）", url: "https://docs.amd.com/r/en-US/pg021_axi_dma/Direct-Register-Mode-Simple-DMA", note: "Simple DMA 寄存器编程顺序与 4 KiB 边界限制" },
               { name: "AMD PG085：AXI4-Stream Infrastructure IP Suite", url: "https://docs.amd.com/r/en-US/pg085-axi4stream-infrastructure/Overview-of-Features", note: "AXIS Data FIFO 与流式互联说明" },
@@ -278,7 +278,7 @@ window.ROUTE = {
       pitfalls: [
         "未做仿真就直接上板：存在 AW/W 顺序、反压缺陷，或非法访问（SLVERR）未正常拉高 valid 完成握手的 AXI4-Lite 从设备接到 PS 后，会直接导致 ARM 总线访问挂死。",
         "直接把 1000/(T−WNS) 估算值或 OOC 频点当成整板频率：接入 PS 和 AXI 互联后的可达频率应以整板布线报告为准。",
-        "Simple DMA 先启动 MM2S 再启动 S2MM，或遗漏 Cache 刷新/失效，导致传输超时或读到旧数据。",
+        "Simple DMA 先启动 MM2S 再启动 S2MM，或遗漏 Cache 刷新/失效，导致传输超时或读到旧数据；将 40 位 DMA 模板改为 32 位寻址时，须在 Address Editor 中排除 HP0_DDR_HIGH，否则会报 [BD 41-1740]。",
         "Linux 宿主运行 Vivado 2023.1 若遇 realloc(): invalid pointer 崩溃，可在工具子进程单独设置 LD_PRELOAD 与 LC_ALL=C；若同进程导出 XSA 报 Unable to get BIT file，从 routed DCP 新开 Vivado 进程导出即可。"
       ],
       questions: [
