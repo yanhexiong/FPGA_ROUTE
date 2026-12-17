@@ -1,0 +1,26 @@
+{
+  "C_Cpp.default.includePath": [
+    "${workspaceFolder}/**",
+    "${env:XILINX_HLS}/include",
+    "${env:XILINX_VITIS}/include",
+    "${userHome}/Xilinx/Vitis_HLS/2023.1/include",
+    "/tools/Xilinx/Vitis_HLS/2023.1/include",
+    "/opt/Xilinx/Vitis_HLS/2023.1/include",
+    "C:/Xilinx/Vitis_HLS/2023.1/include",
+    "D:/Xilinx/Vitis_HLS/2023.1/include",
+    "E:/Xilinx/Vitis_HLS/2023.1/include"
+  ],
+  "C_Cpp.default.cStandard": "c11",
+  "C_Cpp.default.cppStandard": "c++14",
+  "clangd.fallbackFlags": [
+    "-std=c++14",
+    "-I${env:XILINX_HLS}/include",
+    "-I${env:XILINX_VITIS}/include",
+    "-I${userHome}/Xilinx/Vitis_HLS/2023.1/include",
+    "-I/tools/Xilinx/Vitis_HLS/2023.1/include",
+    "-I/opt/Xilinx/Vitis_HLS/2023.1/include",
+    "-IC:/Xilinx/Vitis_HLS/2023.1/include",
+    "-ID:/Xilinx/Vitis_HLS/2023.1/include",
+    "-IE:/Xilinx/Vitis_HLS/2023.1/include"
+  ]
+}

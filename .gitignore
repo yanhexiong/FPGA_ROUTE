@@ -4,6 +4,7 @@ sim_*
 wave.vcd
 vectors.hex
 build/
+proj_*/
 sim_build/
 results.xml
 *.fst
