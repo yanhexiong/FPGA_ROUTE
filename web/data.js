@@ -317,19 +317,19 @@ window.ROUTE = {
         {
           id: "basics",
           code: "S3-01",
-          t: "跑通三组基础 HLS 对照实验（Loop Pipeline、Array Partition、Dataflow），量化对比去掉 pragma 前后的延迟、II 与资源",
+          t: "跑通三组基础 HLS 对照实验（Loop Pipeline、Dataflow 与 Array Partition），量化对比基线与优化版的延迟、II 与资源",
           frag: true,
           board: false,
           how: {
-            why: "先通过简短示例看清每个 pragma 改变了什么硬件结构，再编写完整算子。注意官方 Xilinx/Vitis-HLS-Introductory-Examples 的 2023.1 tag 中不含顶层 Array/ 目录，数组分区需用独立小例完成对照。",
+            why: "先通过简短示例看清每条优化指令改变了什么硬件结构，再编写完整算子。工作区 s3/01_hls_basics/ 已自包含全部三组实验（无需外部克隆），前两组提取自官方 2023.1 Apache-2.0 示例并适配 FZ5D，第三组为自建 ARRAY_PARTITION 对照骨架。",
             steps: [
-              "克隆 https://github.com/Xilinx/Vitis-HLS-Introductory-Examples 并切到 2023.1 tag，运行其中的 Pipelining/Loops/pipelined_loop/run_hls.tcl 与 Task_level_Parallelism/Control_driven/Channels/simple_fifos/run_hls.tcl。",
-              "自建一个简短的数组并行读取程序作为 ARRAY_PARTITION 对照，并在 Tcl 脚本中加入 config_array_partition -throughput_driven off，防止 2023.1 自动分区掩盖基线的端口冲突。",
-              "三组实验均在 xczu5ev-sfvc784-1-i、4 ns（250 MHz）条件下运行“无 pragma 基线”和“优化版”，通过 csim、csynth 与 cosim，记录延迟、循环 II、DSP 与 BRAM 变化。"
+              "进入 s3/01_hls_basics/01_pipelined_loop/，先按默认 run_hls.tcl（已设 config_compile -pipeline_loops 0）观察无流水基线，再在 sol_opt 的 TODO 处加入 set_directive_pipeline -II 1 loop_pipeline/LOOP_J，对比 csynth/cosim 延迟（~2041 → ~405 拍）与资源。",
+              "进入 s3/01_hls_basics/02_simple_fifos/，在 sol_opt 的 TODO 处开启 DATAFLOW 与浅 FIFO（depth=2），对比串行基线与任务级流水的单次延迟（~311 → ~107 拍）及 3 帧连续 cosim 总耗时（~917 → ~405 拍）。",
+              "进入 s3/01_hls_basics/03_array_partition/（已设 config_array_partition -throughput_driven off 防止自动分区掩盖冲突），在 sol_opt 的 TODO 处对 buf 添加 cyclic factor=4 分区，验证 COMPUTE 循环 II 从 4 降至 1、延迟从 ~328 降至 ~136 拍，并尝试改为 block 分区对照端口冲突。"
             ],
-            done: "三组对照均通过 csim/csynth/cosim，能说清 PIPELINE、ARRAY_PARTITION、DATAFLOW 各自解决哪类瓶颈（参考预期：partition 基线 II 从 4 降至 1，三组延迟均降低约 1.5–3 倍）。",
+            done: "三组实验的 sol_base 与 sol_opt 均在 xczu5ev-sfvc784-1-i、4 ns 下通过 csim/csynth/cosim，完成对照数据记录，能说清 PIPELINE、DATAFLOW 与 ARRAY_PARTITION（含 cyclic vs block）各自解决的瓶颈与资源代价。",
             refs: [
-              { name: "Xilinx/Vitis-HLS-Introductory-Examples（2023.1 tag）", url: "https://github.com/Xilinx/Vitis-HLS-Introductory-Examples/tree/2023.1", note: "确认实际目录路径，避免查找不存在的 Array/ 目录" },
+              { name: "Xilinx/Vitis-HLS-Introductory-Examples（2023.1 tag）", url: "https://github.com/Xilinx/Vitis-HLS-Introductory-Examples/tree/2023.1", note: "前两组官方示例来源（已内置于 s3/01_hls_basics/）" },
               { name: "AMD UG1399（2023.1）：config_array_partition", url: "https://docs.amd.com/r/2023.1-English/ug1399-vitis-hls/config_array_partition", note: "关闭自动分区以复现清晰对照" }
             ],
             lab: "s3/01_hls_basics"
